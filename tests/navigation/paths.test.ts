@@ -10,6 +10,11 @@ describe('paths', () => {
   it('puts the quick settle screen at its own address', () => {
     expect(paths.settle).toBe('/settle')
   })
+
+  it('puts Routine at its own address, with the sleep log below it', () => {
+    expect(paths.routine).toBe('/routine')
+    expect(paths.sleep).toBe(`${paths.routine}/sleep`)
+  })
 })
 
 describe('thoughtRecordPath', () => {

@@ -35,13 +35,19 @@ export default function BottomNav(): ReactElement {
             to={path}
             aria-current={isCurrentSection(path, pathname) ? 'page' : undefined}
             flex="1"
+            // Five items share the width, so each may shrink below its label's natural size.
+            minW="0"
+            px="1"
+            whiteSpace="nowrap"
             display="flex"
             flexDirection="column"
             alignItems="center"
             justifyContent="center"
             gap="1"
             minH={bottomNavHeight}
-            fontSize="sm"
+            // A smaller label on the narrowest phones, where five labels would touch.
+            fontSize="xs"
+            css={{ '@media (min-width: 22.5rem)': { fontSize: 'sm' } }}
             fontWeight="medium"
             color="fg.muted"
             textDecoration="none"

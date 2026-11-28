@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import App from '@/App'
@@ -16,11 +16,28 @@ function CurrentAddress(): ReactElement {
   return <p data-testid="address">{pathname}</p>
 }
 
+/** A stand-in for the browser's Back button. */
+function BackButton(): ReactElement {
+  const navigate = useNavigate()
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigate(-1)
+      }}
+    >
+      Back
+    </button>
+  )
+}
+
 function renderAppAt(route: string): void {
   renderWithProviders(
     <>
       <App />
       <CurrentAddress />
+      <BackButton />
     </>,
     route,
   )
@@ -42,6 +59,14 @@ describe('App sections', () => {
     // The mood log has its own screen now, not the placeholder.
     expect(await screen.findByText(/no entries yet/i)).toBeInTheDocument()
     expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument()
+  })
+
+  it('opens straight onto the sleep log when the page is loaded at its address', async () => {
+    renderAppAt('/routine/sleep')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
+    expect(screen.getByTestId('address')).toHaveTextContent('/routine/sleep')
+    expect(await screen.findByText(/no sleep entries yet/i)).toBeInTheDocument()
   })
 
   it('opens straight onto the Thoughts section when the page is loaded there', async () => {
@@ -144,14 +169,14 @@ describe('App sections', () => {
     expect(screen.queryByRole('heading', { name: 'Settings' })).not.toBeInTheDocument()
   })
 
-  it.each(['/', '/mood', '/thoughts', '/settings', '/nowhere'])(
+  it.each(['/', '/mood', '/thoughts', '/routine/sleep', '/settings', '/nowhere'])(
     'shows the bottom bar on every screen, including %s',
     (route) => {
       renderAppAt(route)
 
       const bar = screen.getByRole('navigation', { name: 'Main' })
 
-      expect(within(bar).getAllByRole('link')).toHaveLength(4)
+      expect(within(bar).getAllByRole('link')).toHaveLength(5)
     },
   )
 
@@ -176,6 +201,55 @@ describe('App sections', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Mood' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('link', { name: 'Home' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'cebete' })).toBeInTheDocument()
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/$/)
+  })
+
+  it('opens the sleep screen when Routine is tapped, and highlights only Routine', () => {
+    renderAppAt('/')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Routine' }))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/routine\/sleep$/)
+    expect(screen.getByRole('link', { name: 'Routine' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Mood' })).not.toHaveAttribute('aria-current')
+  })
+
+  it.each(['/routine', '/routine/', '/Routine'])(
+    'sends the plain Routine address %s to the sleep screen',
+    (route) => {
+      renderAppAt(route)
+
+      expect(screen.getByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
+      expect(screen.getByTestId('address')).toHaveTextContent(/^\/routine\/sleep$/)
+      expect(screen.getByRole('link', { name: 'Routine' })).toHaveAttribute('aria-current', 'page')
+    },
+  )
+
+  it('replaces the plain Routine address, so Back goes to where the user came from', () => {
+    renderAppAt('/mood')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Routine' }))
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/routine\/sleep$/)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/mood$/)
+    expect(screen.getByRole('heading', { level: 1, name: 'Mood' })).toBeInTheDocument()
+  })
+
+  it('keeps the user on the sleep screen when it is opened by its own address', () => {
+    renderAppAt('/routine/sleep')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Routine' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('still sends an unknown address below Routine to the home screen', () => {
+    renderAppAt('/routine/nowhere')
+
     expect(screen.getByRole('heading', { level: 1, name: 'cebete' })).toBeInTheDocument()
     expect(screen.getByTestId('address')).toHaveTextContent(/^\/$/)
   })

@@ -1,6 +1,7 @@
 import { isCopingItem } from '@/coping/validation'
 import { convertLegacyEntry } from '@/mood/migration'
 import { isMoodEntry } from '@/mood/validation'
+import { isSleepEntry } from '@/sleep/validation'
 import { isThoughtRecord } from '@/thoughts/validation'
 
 /** How one stored table takes part in a backup. */
@@ -45,5 +46,11 @@ export const backupTables: Readonly<Record<string, BackupTable>> = {
     label: { one: 'coping item', other: 'coping items' },
     upgrade: (rows) => rows,
     isValidRow: isCopingItem,
+  },
+  sleepEntries: {
+    since: 6,
+    label: { one: 'sleep entry', other: 'sleep entries' },
+    upgrade: (rows) => rows,
+    isValidRow: isSleepEntry,
   },
 }

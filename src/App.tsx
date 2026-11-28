@@ -10,6 +10,7 @@ import HomeScreen from '@/screens/HomeScreen'
 import MoodScreen from '@/screens/MoodScreen'
 import SettingsScreen from '@/screens/SettingsScreen'
 import SettleScreen from '@/screens/SettleScreen'
+import SleepScreen from '@/screens/SleepScreen'
 import ThoughtRecordScreen from '@/screens/ThoughtRecordScreen'
 import ThoughtsScreen from '@/screens/ThoughtsScreen'
 
@@ -25,6 +26,9 @@ export default function App(): ReactElement {
           <Route path={paths.thoughtRecord} element={<ThoughtRecordScreen />} />
           <Route path={paths.coping} element={<CopingScreen />} />
           <Route path={paths.settle} element={<SettleScreen />} />
+          {/* Replacing the entry keeps Back from landing on an address that bounces forward again. */}
+          <Route path={paths.routine} element={<Navigate to={paths.sleep} replace />} />
+          <Route path={paths.sleep} element={<SleepScreen />} />
           <Route path={paths.settings} element={<SettingsScreen />} />
           {/* A mistyped address never shows an empty page. */}
           <Route path="*" element={<Navigate to={paths.home} replace />} />

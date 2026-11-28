@@ -1,0 +1,128 @@
+import { Box, Heading, Text } from '@chakra-ui/react'
+import { type ReactElement, useEffect, useRef, useState } from 'react'
+
+import SleepEntryItem from './SleepEntryItem'
+import SleepForm from './SleepForm'
+import { useSleepEntries } from './useSleepEntries'
+
+type SleepListProps = {
+  /** Switches every Edit and Delete action off, for example while the add form is open. */
+  locked?: boolean
+  /** Told whenever a form or a question opens or closes in the list. */
+  onBusyChange?: (busy: boolean) => void
+  /** Told what to say politely to assistive technology after an entry changed. */
+  onAnnounce?: (message: string) => void
+}
+
+function entriesLeft(count: number): string {
+  if (count === 0) {
+    return 'No entries left.'
+  }
+
+  return count === 1 ? '1 entry left.' : `${String(count)} entries left.`
+}
+
+/**
+ * All sleep entries, newest first, with a friendly message when there are none. An entry can be
+ * edited in place or deleted behind a question, one at a time.
+ */
+export default function SleepList({
+  locked = false,
+  onBusyChange,
+  onAnnounce,
+}: SleepListProps): ReactElement | null {
+  const state = useSleepEntries()
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [askingId, setAskingId] = useState<number | null>(null)
+  const [returnedId, setReturnedId] = useState<number | null>(null)
+  const regionRef = useRef<HTMLElement>(null)
+
+  const entries = state.status === 'ready' ? state.entries : []
+  // An entry that vanishes while its form or question is open leaves nothing to edit or delete.
+  const activeEditingId = entries.some((entry) => entry.id === editingId) ? editingId : null
+  const activeAskingId = entries.some((entry) => entry.id === askingId) ? askingId : null
+  const busy = activeEditingId !== null || activeAskingId !== null
+
+  useEffect(() => {
+    onBusyChange?.(busy)
+  }, [busy, onBusyChange])
+
+  // Show nothing while the first read is under way, so the empty state never flashes by mistake.
+  if (state.status === 'loading') {
+    return null
+  }
+
+  if (state.status === 'error') {
+    return (
+      <Box role="status" bg="bg.error" color="fg.error" borderRadius="xl" p="4">
+        Your sleep entries could not be loaded right now. Please close the app and open it again.
+      </Box>
+    )
+  }
+
+  function handleDeleted(): void {
+    setAskingId(null)
+    onAnnounce?.(`Entry deleted. ${entriesLeft(Math.max(entries.length - 1, 0))}`)
+    // The deleted entry is about to disappear, so keep the user's place in the list.
+    regionRef.current?.focus()
+  }
+
+  function closeForm(id: number): void {
+    setEditingId(null)
+    setReturnedId(id)
+  }
+
+  return (
+    <Box as="section" ref={regionRef} aria-label="Sleep entries" tabIndex={-1} outline="none">
+      {entries.length === 0 ? (
+        <Box textAlign="center" py="10">
+          <Heading as="h2" size="lg" color="colorPalette.fg">
+            No sleep entries yet
+          </Heading>
+          <Text mt="2" color="fg.muted">
+            Add your first night to start keeping track of how much you sleep.
+          </Text>
+        </Box>
+      ) : (
+        <Box as="ul" display="flex" flexDirection="column" gap="3" listStyleType="none" m="0" p="0">
+          {entries.map((entry) =>
+            entry.id === activeEditingId ? (
+              <Box as="li" key={entry.id}>
+                <SleepForm
+                  entry={entry}
+                  onSaved={() => {
+                    onAnnounce?.('Entry updated.')
+                  }}
+                  onDone={() => {
+                    closeForm(entry.id)
+                  }}
+                />
+              </Box>
+            ) : (
+              <SleepEntryItem
+                key={entry.id}
+                entry={entry}
+                onEdit={() => {
+                  onAnnounce?.('')
+                  setReturnedId(null)
+                  setEditingId(entry.id)
+                }}
+                asking={entry.id === activeAskingId}
+                onAskDelete={() => {
+                  onAnnounce?.('')
+                  setAskingId(entry.id)
+                }}
+                onKeep={() => {
+                  setAskingId(null)
+                }}
+                onDeleted={handleDeleted}
+                actionsDisabled={locked || (busy && entry.id !== activeAskingId)}
+                focusEdit={entry.id === returnedId}
+              />
+            ),
+          )}
+        </Box>
+      )}
+    </Box>
+  )
+}

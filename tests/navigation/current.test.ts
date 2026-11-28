@@ -8,6 +8,7 @@ describe('isCurrentSection', () => {
     [paths.home, '/'],
     [paths.mood, '/mood'],
     [paths.thoughts, '/thoughts'],
+    [paths.routine, '/routine'],
     [paths.settings, '/settings'],
   ])('marks %s as current on its own address', (item, pathname) => {
     expect(isCurrentSection(item, pathname)).toBe(true)
@@ -15,6 +16,10 @@ describe('isCurrentSection', () => {
 
   it('keeps a section current below its address, such as one thought record', () => {
     expect(isCurrentSection(paths.thoughts, '/thoughts/7')).toBe(true)
+  })
+
+  it('keeps Routine current on the sleep screen below it', () => {
+    expect(isCurrentSection(paths.routine, paths.sleep)).toBe(true)
   })
 
   it('does not mistake a longer name for a section below it', () => {
@@ -26,7 +31,7 @@ describe('isCurrentSection', () => {
     expect(isCurrentSection(paths.home, '')).toBe(true)
   })
 
-  it.each([paths.mood, paths.thoughts, paths.settings])(
+  it.each([paths.mood, paths.thoughts, paths.routine, paths.sleep, paths.settings])(
     'does not mark Home as current on %s',
     (pathname) => {
       expect(isCurrentSection(paths.home, pathname)).toBe(false)
@@ -52,6 +57,10 @@ describe('isCurrentSection', () => {
 
   it('does not treat a longer name as the settle screen', () => {
     expect(isCurrentSection(paths.home, '/settled')).toBe(false)
+  })
+
+  it('does not treat a longer name as Routine', () => {
+    expect(isCurrentSection(paths.routine, '/routines')).toBe(false)
   })
 
   it('does not treat a longer name as the coping library', () => {

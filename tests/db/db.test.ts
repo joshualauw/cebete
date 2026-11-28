@@ -47,12 +47,13 @@ describe('CebeteDb', () => {
     expect(testDb.verno).toBe(SCHEMA_VERSION)
   })
 
-  it('has tables for mood entries, thought records and coping items, and no others yet', async () => {
+  it('has tables for mood entries, thought records, coping items and sleep entries, and no others yet', async () => {
     const testDb = await openTestDb()
 
     expect(testDb.tables.map((table) => table.name).sort()).toEqual([
       'copingItems',
       'moodEntries',
+      'sleepEntries',
       'thoughtRecords',
     ])
   })
@@ -79,6 +80,7 @@ describe('CebeteDb', () => {
     expect(upgraded.tables.map((table) => table.name).sort()).toEqual([
       'copingItems',
       'moodEntries',
+      'sleepEntries',
       'thoughtRecords',
     ])
 
@@ -272,5 +274,40 @@ describe('CebeteDb: upgrading a database made by version 4', () => {
 
     await upgraded.copingItems.add({ type: 'do', text: 'Walk' })
     expect(await upgraded.copingItems.count()).toBe(1)
+  })
+})
+
+describe('CebeteDb: upgrading a database made by version 5', () => {
+  it('keeps everything stored and adds an empty sleep table', async () => {
+    const name = testDbName()
+    const old = new Dexie(name)
+
+    old.version(1).stores({})
+    old.version(2).stores({ moodEntries: '++id, createdAt' })
+    old.version(3).stores({ moodEntries: '++id, createdAt' })
+    old.version(4).stores({ moodEntries: '++id, createdAt', thoughtRecords: '++id, createdAt' })
+    old.version(5).stores({
+      moodEntries: '++id, createdAt',
+      thoughtRecords: '++id, createdAt',
+      copingItems: '++id',
+    })
+    await old.open()
+    await old.table('moodEntries').add({
+      emotions: [{ emotion: 'calm', intensity: 4 }],
+      note: 'kept',
+      createdAt: 100,
+    })
+    await old.table('copingItems').add({ type: 'do', text: 'Walk' })
+    old.close()
+
+    const upgraded = await openTestDb(name)
+
+    expect(upgraded.verno).toBe(SCHEMA_VERSION)
+    expect(await upgraded.moodEntries.count()).toBe(1)
+    expect(await upgraded.copingItems.count()).toBe(1)
+    expect(await upgraded.sleepEntries.count()).toBe(0)
+
+    await upgraded.sleepEntries.add({ bedTime: 1, wakeTime: 2 })
+    expect(await upgraded.sleepEntries.count()).toBe(1)
   })
 })
