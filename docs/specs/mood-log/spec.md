@@ -35,7 +35,7 @@ flowchart TD
 ## Data and files
 
 - **Entry:** an id, one to three emotion-and-rating pairs in the order chosen, an optional note, and the time. It lives in the `moodEntries` table (see [storage](../storage/spec.md)).
-- **Emotion-and-rating pair:** a standalone shape. The thought record (see [thoughts](../thoughts/spec.md)) reuses it, with the emotion picker, rating sliders, emotion and time checks and date helpers, which stay in this module.
+- **Emotion-and-rating pair:** a standalone shape. The thought record (see [thoughts](../thoughts/spec.md)) reuses it, with the emotion picker, rating sliders, emotion and time checks and date helpers, which stay in this module. The sleep log (see [sleep](../sleep/spec.md)) reuses the date helpers and the note limit.
 - **Emotions:** a preset list of twelve: calm, happy, grateful, hopeful, content, tired, sad, anxious, stressed, angry, lonely and overwhelmed.
 - **Code:** `src/mood/` holds the types, validation, reading and writing, date helpers, the conversion of old entries, the live-query hook, and the form, picker, ratings, list and entry components. `src/screens/MoodScreen.tsx` is the screen. Tests are in `tests/mood/` and `tests/screens/`.
 
@@ -54,3 +54,4 @@ flowchart TD
 - [app-shell](../app-shell/spec.md): the Mood section, the theme and the bottom bar.
 - [thoughts](../thoughts/spec.md): reuses the emotion picker, sliders and checks.
 - [insights](../insights/spec.md): counts the entries and their emotions in the Home summary.
+- [sleep](../sleep/spec.md): reuses the date helpers and the note limit.
