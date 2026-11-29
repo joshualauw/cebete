@@ -1,5 +1,5 @@
 import { Box, Heading, Text, VisuallyHidden } from '@chakra-ui/react'
-import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
 
 import MoodEntryItem from './MoodEntryItem'
 import MoodForm from './MoodForm'
@@ -10,6 +10,8 @@ type MoodListProps = {
   locked?: boolean
   /** Told whenever an entry's edit form opens or closes. */
   onEditingChange?: (editing: boolean) => void
+  /** The id of an entry to land on: it is scrolled into view and focused once. */
+  focusEntryId?: number | undefined
 }
 
 function entriesLeft(count: number): string {
@@ -27,12 +29,17 @@ function entriesLeft(count: number): string {
 export default function MoodList({
   locked = false,
   onEditingChange,
+  focusEntryId,
 }: MoodListProps): ReactElement | null {
   const state = useMoodEntries()
   const [announcement, setAnnouncement] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [returnedId, setReturnedId] = useState<number | null>(null)
   const regionRef = useRef<HTMLElement>(null)
+  const [pendingJump, setPendingJump] = useState(focusEntryId)
+  const clearPendingJump = useCallback(() => {
+    setPendingJump(undefined)
+  }, [])
 
   const entries = state.status === 'ready' ? state.entries : []
   // An entry that vanishes while its form is open leaves nothing to edit.
@@ -106,6 +113,8 @@ export default function MoodList({
                 }}
                 editDisabled={locked || editing}
                 focusEdit={entry.id === returnedId}
+                jumpTarget={entry.id === pendingJump}
+                onJumped={clearPendingJump}
               />
             ),
           )}

@@ -2,8 +2,11 @@ import Dexie, { type EntityTable, type Transaction } from 'dexie'
 
 import { starterItems } from '@/coping/starters'
 import type { CopingItem } from '@/coping/types'
+import type { DowntimeEntry } from '@/downtime/types'
 import { convertLegacyEntry } from '@/mood/migration'
 import type { MoodEntry } from '@/mood/types'
+import type { MovementEntry } from '@/movement/types'
+import type { SleepEntry } from '@/sleep/types'
 import type { ThoughtRecord } from '@/thoughts/types'
 
 export const DB_NAME = 'cebete'
@@ -13,11 +16,14 @@ export const DB_NAME = 'cebete'
  * declaring a new version, so existing data is migrated instead of lost. Old versions stay
  * declared below, because a device may still hold a database created by one of them.
  */
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 8
 
 const MOOD_ENTRIES = 'moodEntries'
 const THOUGHT_RECORDS = 'thoughtRecords'
 const COPING_ITEMS = 'copingItems'
+const SLEEP_ENTRIES = 'sleepEntries'
+const MOVEMENT_ENTRIES = 'movementEntries'
+const DOWNTIME_ENTRIES = 'downtimeEntries'
 
 /** Moves entries saved in the old single-emotion layout to the new one. */
 async function upgradeMoodEntries(transaction: Transaction): Promise<void> {
@@ -41,6 +47,12 @@ export class CebeteDb extends Dexie {
   declare thoughtRecords: EntityTable<ThoughtRecord, 'id'>
   /** Coping items, kept in the order they were added. */
   declare copingItems: EntityTable<CopingItem, 'id'>
+  /** Sleep entries, listed by the time the user woke up. */
+  declare sleepEntries: EntityTable<SleepEntry, 'id'>
+  /** Movement entries, listed by the time the user moved. */
+  declare movementEntries: EntityTable<MovementEntry, 'id'>
+  /** Downtime entries, listed by the time the user did them. */
+  declare downtimeEntries: EntityTable<DowntimeEntry, 'id'>
 
   constructor(name: string = DB_NAME) {
     super(name)
@@ -61,10 +73,34 @@ export class CebeteDb extends Dexie {
     })
     // Version 5: adds the coping items table. Items keep the order they were added, so the id is
     // all the order they need.
+    this.version(5).stores({
+      [MOOD_ENTRIES]: '++id, createdAt',
+      [THOUGHT_RECORDS]: '++id, createdAt',
+      [COPING_ITEMS]: '++id',
+    })
+    // Version 6: adds the sleep entries table, listed by the time the user woke up.
+    this.version(6).stores({
+      [MOOD_ENTRIES]: '++id, createdAt',
+      [THOUGHT_RECORDS]: '++id, createdAt',
+      [COPING_ITEMS]: '++id',
+      [SLEEP_ENTRIES]: '++id, wakeTime',
+    })
+    // Version 7: adds the movement entries table, listed by the time the user moved.
+    this.version(7).stores({
+      [MOOD_ENTRIES]: '++id, createdAt',
+      [THOUGHT_RECORDS]: '++id, createdAt',
+      [COPING_ITEMS]: '++id',
+      [SLEEP_ENTRIES]: '++id, wakeTime',
+      [MOVEMENT_ENTRIES]: '++id, movedAt',
+    })
+    // Version 8: adds the downtime entries table, listed by the time the user did them.
     this.version(SCHEMA_VERSION).stores({
       [MOOD_ENTRIES]: '++id, createdAt',
       [THOUGHT_RECORDS]: '++id, createdAt',
       [COPING_ITEMS]: '++id',
+      [SLEEP_ENTRIES]: '++id, wakeTime',
+      [MOVEMENT_ENTRIES]: '++id, movedAt',
+      [DOWNTIME_ENTRIES]: '++id, doneAt',
     })
 
     // A brand-new library starts with a few techniques to hand. This runs only when the database

@@ -60,7 +60,14 @@ describe('ExportBackup', () => {
 
     const backup = parseBackup((await downloads.files[0]?.blob.text()) ?? '')
 
-    expect(backup.counts).toEqual({ moodEntries: 2, thoughtRecords: 0, copingItems: 0 })
+    expect(backup.counts).toEqual({
+      moodEntries: 2,
+      thoughtRecords: 0,
+      copingItems: 0,
+      sleepEntries: 0,
+      movementEntries: 0,
+      downtimeEntries: 0,
+    })
     expect(backup.tables.moodEntries).toContainEqual(first)
     expect(backup.tables.moodEntries).toContainEqual(second)
   })
@@ -85,6 +92,9 @@ describe('ExportBackup', () => {
       moodEntries: 0,
       thoughtRecords: 0,
       copingItems: 0,
+      sleepEntries: 0,
+      movementEntries: 0,
+      downtimeEntries: 0,
     })
   })
 

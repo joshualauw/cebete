@@ -6,14 +6,9 @@ import EmotionRatings from './EmotionRatings'
 import type { Emotion } from './emotions'
 import { fromDateTimeFieldValue, toDateTimeFieldValue } from './format'
 import { MoodEntryNotFoundError } from './errors'
+import { rateEmotion, toggleEmotionRating } from './ratings'
 import { addMoodEntry, updateMoodEntry } from './repository'
-import {
-  type EmotionRating,
-  INTENSITY_DEFAULT,
-  MAX_EMOTIONS,
-  type MoodEntry,
-  NOTE_MAX_LENGTH,
-} from './types'
+import { type EmotionRating, type MoodEntry, NOTE_MAX_LENGTH } from './types'
 import { InvalidMoodEntryError } from './validation'
 
 type MoodFormProps = {
@@ -71,25 +66,12 @@ export default function MoodForm({ onDone, onSaved, entry }: MoodFormProps): Rea
     titleRef.current?.focus()
   }, [])
 
-  /** Choose an emotion, or remove it if it is already chosen. A removed emotion loses its rating. */
   function toggleEmotion(emotion: Emotion): void {
-    setRatings((current) => {
-      if (current.some((rating) => rating.emotion === emotion)) {
-        return current.filter((rating) => rating.emotion !== emotion)
-      }
-
-      if (current.length >= MAX_EMOTIONS) {
-        return current
-      }
-
-      return [...current, { emotion, intensity: INTENSITY_DEFAULT }]
-    })
+    setRatings((current) => toggleEmotionRating(current, emotion))
   }
 
   function rate(emotion: Emotion, intensity: number): void {
-    setRatings((current) =>
-      current.map((rating) => (rating.emotion === emotion ? { ...rating, intensity } : rating)),
-    )
+    setRatings((current) => rateEmotion(current, emotion, intensity))
   }
 
   async function save(): Promise<void> {
