@@ -46,6 +46,7 @@ flowchart TD
 - A backup from a newer version is never read, so an old app cannot damage data it does not understand.
 - Backup files hold private data in plain text; the user must store them carefully.
 - **A new user is not nagged:** with no mood entry or thought record, there is nothing of their own to lose, so no reminder shows, even though the library holds its starter items. A user with only a coping library is not reminded until they log something. Sleep, movement and downtime entries do not count towards this either: someone who has logged only sleep, movement or downtime is backed up like everyone else, but is not reminded.
+- **Sources travel with moods:** a mood entry's source is saved in the backup and restored with it. A backup made before sources existed restores with its moods unchanged and without sources, and a source that is not well formed never makes a file refused (see [mood-log](../mood-log/spec.md)).
 - **Blocked storage:** if the browser blocks its storage, the app still works. The last backup shows as unknown, and the reminder stays hidden rather than appear on every visit.
 - The reminder judges the time once, when Home opens, so a page left open for days is not re-checked.
 - Picking the same file twice in a row works.
