@@ -19,6 +19,45 @@ function currentIn(region: HTMLElement): string[] {
     .map((link) => link.textContent)
 }
 
+describe('the Routine switcher: as tabs', () => {
+  it('shows each tab as a link with its own label and address', () => {
+    renderWithProviders(<App />, '/routine/sleep')
+
+    const links = within(switcher()).getAllByRole('link')
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/routine/sleep',
+      '/routine/movement',
+      '/routine/downtime',
+    ])
+    for (const link of links) {
+      expect(link).toHaveAccessibleName(link.textContent)
+      expect(link.textContent).not.toBe('')
+    }
+  })
+
+  it('gives each tab one icon, hidden from assistive technology', () => {
+    renderWithProviders(<App />, '/routine/sleep')
+
+    for (const link of within(switcher()).getAllByRole('link')) {
+      const icons = link.querySelectorAll('svg')
+
+      expect(icons).toHaveLength(1)
+      expect(icons[0]).toHaveAttribute('aria-hidden', 'true')
+    }
+  })
+
+  it.each([
+    ['/routine/sleep', 'Sleep'],
+    ['/routine/movement', 'Movement'],
+    ['/routine/downtime', 'Downtime'],
+  ])('marks only the tab of the current screen at %s', (route, tab) => {
+    renderWithProviders(<App />, route)
+
+    expect(currentIn(switcher())).toEqual([tab])
+  })
+})
+
 describe('the Routine switcher', () => {
   it('offers Sleep, Movement and Downtime on the sleep screen, with Sleep marked as current', () => {
     renderWithProviders(<App />, '/routine/sleep')
