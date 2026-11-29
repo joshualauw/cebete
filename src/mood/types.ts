@@ -1,4 +1,5 @@
 import type { Emotion } from './emotions'
+import type { MoodSource } from './source'
 
 /** Lowest and highest rating. Whole numbers from 0 to 10 are quick to give on a phone. */
 export const INTENSITY_MIN = 0
@@ -27,6 +28,8 @@ export type NewMoodEntry = {
   /** One to MAX_EMOTIONS ratings, none repeating an emotion, in the order they were chosen. */
   readonly emotions: readonly EmotionRating[]
   readonly note?: string
+  /** The routine entry this mood entry came from, if any. */
+  readonly source?: MoodSource
 }
 
 /** What a caller provides when adding an entry: its content, and optionally when it happened. */

@@ -5,8 +5,10 @@ import { LuPlus } from 'react-icons/lu'
 import DowntimeForm from '@/downtime/DowntimeForm'
 import DowntimeList from '@/downtime/DowntimeList'
 import RoutineSwitcher from '@/navigation/RoutineSwitcher'
+import { useEntryFocusRequest } from '@/navigation/useEntryFocusRequest'
 
 export default function DowntimeScreen(): ReactElement {
+  const focusEntryId = useEntryFocusRequest()
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
   const [announcement, setAnnouncement] = useState('')
@@ -54,7 +56,12 @@ export default function DowntimeScreen(): ReactElement {
             Add entry
           </Button>
         )}
-        <DowntimeList locked={adding} onBusyChange={setBusy} onAnnounce={setAnnouncement} />
+        <DowntimeList
+          locked={adding}
+          onBusyChange={setBusy}
+          onAnnounce={setAnnouncement}
+          focusEntryId={focusEntryId}
+        />
       </Stack>
     </Container>
   )

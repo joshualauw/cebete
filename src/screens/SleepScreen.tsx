@@ -3,10 +3,12 @@ import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { LuPlus } from 'react-icons/lu'
 
 import RoutineSwitcher from '@/navigation/RoutineSwitcher'
+import { useEntryFocusRequest } from '@/navigation/useEntryFocusRequest'
 import SleepForm from '@/sleep/SleepForm'
 import SleepList from '@/sleep/SleepList'
 
 export default function SleepScreen(): ReactElement {
+  const focusEntryId = useEntryFocusRequest()
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
   const [announcement, setAnnouncement] = useState('')
@@ -54,7 +56,12 @@ export default function SleepScreen(): ReactElement {
             Add entry
           </Button>
         )}
-        <SleepList locked={adding} onBusyChange={setBusy} onAnnounce={setAnnouncement} />
+        <SleepList
+          locked={adding}
+          onBusyChange={setBusy}
+          onAnnounce={setAnnouncement}
+          focusEntryId={focusEntryId}
+        />
       </Stack>
     </Container>
   )

@@ -93,6 +93,9 @@ describe('SleepScreen: editing an entry', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), {
       target: { value: 'much better' },
     })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {
@@ -113,6 +116,9 @@ describe('SleepScreen: editing an entry', () => {
 
     setTime('Went to bed', '2026-01-04T00:00')
     setTime('Woke up', '2026-01-04T08:00')
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {
@@ -148,6 +154,9 @@ describe('SleepScreen: editing an entry', () => {
 
     setTime('Went to bed', '2026-01-02T22:00')
     setTime('Woke up', '2026-01-03T01:00')
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/overlaps another sleep entry/i)

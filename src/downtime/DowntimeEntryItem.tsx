@@ -1,8 +1,13 @@
 import { Box, Button, chakra, Flex, Text } from '@chakra-ui/react'
-import { type ReactElement, useEffect, useRef } from 'react'
+import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { LuPencil } from 'react-icons/lu'
 
 import { formatEntryTime } from '@/mood/format'
+import type { MoodEntry } from '@/mood/types'
+import { landedScrollMarginBottom, landedStyle, useJumpFocus } from '@/navigation/useJumpFocus'
+import AlsoDeleteMoodOption from '@/routine/AlsoDeleteMoodOption'
+import RoutineMoodLine from '@/routine/RoutineMoodLine'
+import { deleteWithMood } from '@/routine/moodLink'
 import ConfirmedRemove from '@/shared/ConfirmedRemove'
 
 import { activityLabel } from './activities'
@@ -24,6 +29,12 @@ type DowntimeEntryItemProps = {
   actionsDisabled: boolean
   /** Moves focus to the Edit action when the entry appears, after its form was closed. */
   focusEdit: boolean
+  /** Whether this card is the one the user was sent to. It then takes focus once. */
+  jumpTarget?: boolean
+  /** Called once the card has taken focus, so the list forgets the request. */
+  onJumped?: () => void
+  /** The mood entry logged with this entry, if any. It is shown as a quiet line. */
+  mood?: MoodEntry | undefined
 }
 
 /** One stretch of downtime: what the user did, for how long, when, and the note. */
@@ -36,8 +47,13 @@ export default function DowntimeEntryItem({
   onDeleted,
   actionsDisabled,
   focusEdit,
+  jumpTarget = false,
+  onJumped,
+  mood,
 }: DowntimeEntryItemProps): ReactElement {
   const editRef = useRef<HTMLButtonElement>(null)
+  const cardRef = useRef<HTMLLIElement>(null)
+  const [alsoDeleteMood, setAlsoDeleteMood] = useState(false)
 
   // Coming back from the edit form, put focus on the Edit action so the user keeps their place.
   useEffect(() => {
@@ -46,13 +62,28 @@ export default function DowntimeEntryItem({
     }
   }, [focusEdit])
 
+  useJumpFocus(cardRef, jumpTarget, onJumped)
+
   const what = activityLabel(entry.activity)
   const length = formatMinutes(entry.minutes)
   const when = formatEntryTime(entry.doneAt)
   const name = `the downtime entry, ${what}, ${length}, ${when}`
 
   return (
-    <Box as="li" bg="bg" borderWidth="1px" borderColor="border" borderRadius="xl" p="4">
+    <Box
+      as="li"
+      ref={cardRef}
+      tabIndex={-1}
+      outline="none"
+      scrollMarginTop="6"
+      scrollMarginBottom={landedScrollMarginBottom}
+      css={landedStyle}
+      bg="bg"
+      borderWidth="1px"
+      borderColor="border"
+      borderRadius="xl"
+      p="4"
+    >
       <Flex align="baseline" justify="space-between" gap="3">
         <Text fontSize="lg" fontWeight="semibold" color="colorPalette.fg">
           {what}
@@ -73,6 +104,7 @@ export default function DowntimeEntryItem({
           {entry.note}
         </Text>
       ) : null}
+      {mood ? <RoutineMoodLine mood={mood} /> : null}
 
       <Flex mt="2" justify="flex-end" align="center" gap="1">
         {asking ? null : (
@@ -98,13 +130,33 @@ export default function DowntimeEntryItem({
             progressLabel="Deleting…"
             failedMessage="This entry could not be deleted right now. Please try again."
             logMessage="Downtime entry could not be deleted"
-            remove={() => deleteDowntimeEntry(entry.id)}
+            remove={() =>
+              deleteWithMood({
+                tracker: 'downtime',
+                id: entry.id,
+                remove: deleteDowntimeEntry,
+                alsoDeleteMood,
+              })
+            }
             asking={asking}
             locked={actionsDisabled}
-            onAsk={onAskDelete}
-            onKeep={onKeep}
+            onAsk={() => {
+              setAlsoDeleteMood(false)
+              onAskDelete()
+            }}
+            onKeep={() => {
+              setAlsoDeleteMood(false)
+              onKeep()
+            }}
             onRemoved={onDeleted}
-          />
+          >
+            <AlsoDeleteMoodOption
+              tracker="downtime"
+              id={entry.id}
+              checked={alsoDeleteMood}
+              onChange={setAlsoDeleteMood}
+            />
+          </ConfirmedRemove>
         </Box>
       </Flex>
     </Box>

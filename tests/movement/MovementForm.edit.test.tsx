@@ -25,7 +25,10 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function save(): void {
+async function save(): Promise<void> {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 }
 
@@ -45,7 +48,7 @@ describe('MovementForm: editing', () => {
 
     renderWithProviders(<MovementForm entry={saved} onDone={onDone} />)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Core day' }))
-    save()
+    await save()
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce()
@@ -60,7 +63,7 @@ describe('MovementForm: editing', () => {
 
     renderWithProviders(<MovementForm entry={saved} onDone={onDone} />)
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), { target: { value: '  ' } })
-    save()
+    await save()
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce()
@@ -80,7 +83,7 @@ describe('MovementForm: editing an entry that was deleted meanwhile', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), {
       target: { value: 'too late' },
     })
-    save()
+    await save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/no longer exists/i)
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()

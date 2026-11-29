@@ -42,7 +42,10 @@ function noteField(): HTMLTextAreaElement {
   return found
 }
 
-function save(): void {
+async function save(): Promise<void> {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 }
 
@@ -63,7 +66,7 @@ describe('SleepForm: editing', () => {
 
     renderWithProviders(<SleepForm entry={saved} onDone={onDone} onSaved={onSaved} />)
     fireEvent.change(noteField(), { target: { value: 'woke twice' } })
-    save()
+    await save()
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce()
@@ -80,7 +83,7 @@ describe('SleepForm: editing', () => {
     renderWithProviders(<SleepForm entry={saved} onDone={onDone} />)
     fireEvent.change(field('Went to bed'), { target: { value: '2026-01-04T23:30' } })
     fireEvent.change(field('Woke up'), { target: { value: '2026-01-05T07:00' } })
-    save()
+    await save()
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce()
@@ -100,7 +103,7 @@ describe('SleepForm: editing', () => {
 
     renderWithProviders(<SleepForm entry={saved} onDone={onDone} />)
     fireEvent.change(noteField(), { target: { value: '   ' } })
-    save()
+    await save()
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce()
@@ -115,7 +118,7 @@ describe('SleepForm: editing', () => {
 
     renderWithProviders(<SleepForm entry={saved} onDone={onDone} />)
     fireEvent.change(field('Went to bed'), { target: { value: '2026-01-04T22:30' } })
-    save()
+    await save()
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce()
@@ -127,7 +130,7 @@ describe('SleepForm: editing', () => {
 
     renderWithProviders(<SleepForm entry={saved} onDone={onDone} />)
     fireEvent.change(field('Woke up'), { target: { value: '2026-01-04T20:00' } })
-    save()
+    await save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The wake-up time must be after the bed time.',
@@ -149,7 +152,7 @@ describe('SleepForm: editing', () => {
     renderWithProviders(<SleepForm entry={saved} onDone={onDone} />)
     fireEvent.change(field('Woke up'), { target: { value: '2026-01-06T01:00' } })
     fireEvent.change(field('Went to bed'), { target: { value: '2026-01-05T22:00' } })
-    save()
+    await save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/overlaps another sleep entry/i)
     expect(onDone).not.toHaveBeenCalled()
@@ -169,7 +172,7 @@ describe('SleepForm: editing an entry that was deleted meanwhile', () => {
     renderWithProviders(<SleepForm entry={saved} onDone={onDone} />)
     await deleteSleepEntry(saved.id)
     fireEvent.change(noteField(), { target: { value: 'too late' } })
-    save()
+    await save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/no longer exists/i)
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()

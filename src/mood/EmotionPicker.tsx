@@ -9,6 +9,8 @@ type EmotionPickerProps = {
   selected: readonly Emotion[]
   /** Called when the user taps an emotion, to choose it or to remove it. */
   onToggle: (emotion: Emotion) => void
+  /** Switches every choice off, for example when the entry the form belongs to is gone. */
+  disabled?: boolean
 }
 
 /**
@@ -16,7 +18,11 @@ type EmotionPickerProps = {
  * keyboard and with screen readers, and each choice is a comfortably large touch target. Once
  * the limit is reached, the emotions not chosen are switched off until one is removed.
  */
-export default function EmotionPicker({ selected, onToggle }: EmotionPickerProps): ReactElement {
+export default function EmotionPicker({
+  selected,
+  onToggle,
+  disabled = false,
+}: EmotionPickerProps): ReactElement {
   const atLimit = selected.length >= MAX_EMOTIONS
 
   return (
@@ -40,7 +46,7 @@ export default function EmotionPicker({ selected, onToggle }: EmotionPickerProps
                 name="emotion"
                 value={emotion}
                 checked={chosen}
-                disabled={atLimit && !chosen}
+                disabled={disabled || (atLimit && !chosen)}
                 onChange={() => {
                   onToggle(emotion)
                 }}

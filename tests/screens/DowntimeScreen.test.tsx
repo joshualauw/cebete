@@ -136,6 +136,9 @@ describe('DowntimeScreen: editing and deleting', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Minutes' }), {
       target: { value: '90' },
     })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => {

@@ -3,6 +3,10 @@ import { type ReactElement, type SubmitEvent, useEffect, useId, useRef, useState
 
 import { fromDateTimeFieldValue, toDateTimeFieldValue } from '@/mood/format'
 import { NOTE_MAX_LENGTH } from '@/mood/types'
+import { InvalidMoodEntryError } from '@/mood/validation'
+import MoodLogSection from '@/routine/MoodLogSection'
+import { saveWithMood } from '@/routine/moodLink'
+import { useMoodLog } from '@/routine/useMoodLog'
 
 import { MovementEntryNotFoundError } from './errors'
 import type { Exercise } from './exercises'
@@ -58,6 +62,10 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
   const [gone, setGone] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const moodLog = useMoodLog({
+    tracker: 'movement',
+    ...(entry ? { entry: { id: entry.id, moment: entry.movedAt, note: entry.note } } : {}),
+  })
 
   const noneChosen = chosen.length === 0
 
@@ -78,7 +86,7 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
   }
 
   async function save(): Promise<void> {
-    if (noneChosen || saving) {
+    if (noneChosen || saving || !moodLog.canSave) {
       return
     }
 
@@ -93,18 +101,22 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
         note,
       }
 
-      if (entry) {
-        await updateMovementEntry(entry.id, changes)
-      } else {
-        await addMovementEntry(changes)
-      }
+      await saveWithMood({
+        tracker: 'movement',
+        save: () => (entry ? updateMovementEntry(entry.id, changes) : addMovementEntry(changes)),
+        momentOf: (saved) => saved.movedAt,
+        mood: moodLog.action(),
+      })
       onSaved?.()
       onDone()
     } catch (error) {
       if (error instanceof MovementEntryNotFoundError) {
         setGone(true)
         setErrorMessage(error.message)
-      } else if (error instanceof InvalidMovementEntryError) {
+      } else if (
+        error instanceof InvalidMovementEntryError ||
+        error instanceof InvalidMoodEntryError
+      ) {
         setErrorMessage(error.message)
       } else {
         console.error('Movement entry could not be saved', error)
@@ -186,6 +198,8 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
             </Text>
           </Box>
 
+          <MoodLogSection log={moodLog} disabled={gone} />
+
           {errorMessage ? (
             <Box role="alert" bg="bg.error" color="fg.error" borderRadius="lg" p="3">
               {errorMessage}
@@ -200,7 +214,7 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
                   size="lg"
                   minH="12"
                   flex="1"
-                  disabled={noneChosen || saving}
+                  disabled={noneChosen || saving || !moodLog.canSave}
                   aria-describedby={noneChosen ? saveHintId : undefined}
                 >
                   {saving ? 'Saving…' : 'Save'}

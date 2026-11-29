@@ -1,5 +1,7 @@
 import { Box, Heading, Text } from '@chakra-ui/react'
-import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
+
+import { useLinkedMoods } from '@/routine/useLinkedMoods'
 
 import DowntimeEntryItem from './DowntimeEntryItem'
 import DowntimeForm from './DowntimeForm'
@@ -12,6 +14,8 @@ type DowntimeListProps = {
   onBusyChange?: (busy: boolean) => void
   /** Told what to say politely to assistive technology after an entry changed. */
   onAnnounce?: (message: string) => void
+  /** The id of an entry to land on: it is scrolled into view and focused once. */
+  focusEntryId?: number | undefined
 }
 
 function entriesLeft(count: number): string {
@@ -30,12 +34,18 @@ export default function DowntimeList({
   locked = false,
   onBusyChange,
   onAnnounce,
+  focusEntryId,
 }: DowntimeListProps): ReactElement | null {
   const state = useDowntimeEntries()
   const [editingId, setEditingId] = useState<number | null>(null)
   const [askingId, setAskingId] = useState<number | null>(null)
   const [returnedId, setReturnedId] = useState<number | null>(null)
   const regionRef = useRef<HTMLElement>(null)
+  const [pendingJump, setPendingJump] = useState(focusEntryId)
+  const moods = useLinkedMoods('downtime')
+  const clearPendingJump = useCallback(() => {
+    setPendingJump(undefined)
+  }, [])
 
   const entries = state.status === 'ready' ? state.entries : []
   // An entry that vanishes while its form or question is open leaves nothing to edit or delete.
@@ -118,6 +128,9 @@ export default function DowntimeList({
                 onDeleted={handleDeleted}
                 actionsDisabled={locked || (busy && entry.id !== activeAskingId)}
                 focusEdit={entry.id === returnedId}
+                jumpTarget={entry.id === pendingJump}
+                onJumped={clearPendingJump}
+                mood={moods.get(entry.id)}
               />
             ),
           )}

@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Text } from '@chakra-ui/react'
-import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react'
 import { LuTrash2 } from 'react-icons/lu'
 
 type ConfirmedRemoveProps = {
@@ -24,6 +24,8 @@ type ConfirmedRemoveProps = {
   onAsk: () => void
   onKeep: () => void
   onRemoved: () => void
+  /** An extra choice shown inside the open question, above the buttons. */
+  children?: ReactNode
 }
 
 /**
@@ -45,6 +47,7 @@ export default function ConfirmedRemove({
   onAsk,
   onKeep,
   onRemoved,
+  children,
 }: ConfirmedRemoveProps): ReactElement {
   const [removing, setRemoving] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -105,6 +108,7 @@ export default function ConfirmedRemove({
   return (
     <Box role="group" aria-label={groupLabel}>
       <Text fontWeight="semibold">{question}</Text>
+      {children}
       {errorMessage ? (
         <Box role="alert" mt="2" bg="bg.error" color="fg.error" borderRadius="lg" p="3">
           {errorMessage}

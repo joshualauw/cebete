@@ -3,6 +3,10 @@ import { type ReactElement, type SubmitEvent, useEffect, useId, useRef, useState
 
 import { fromDateTimeFieldValue, toDateTimeFieldValue } from '@/mood/format'
 import { NOTE_MAX_LENGTH } from '@/mood/types'
+import { InvalidMoodEntryError } from '@/mood/validation'
+import MoodLogSection from '@/routine/MoodLogSection'
+import { saveWithMood } from '@/routine/moodLink'
+import { useMoodLog } from '@/routine/useMoodLog'
 
 import type { Activity } from './activities'
 import ActivityPicker from './ActivityPicker'
@@ -70,6 +74,10 @@ export default function DowntimeForm({ onDone, onSaved, entry }: DowntimeFormPro
   const [gone, setGone] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const moodLog = useMoodLog({
+    tracker: 'downtime',
+    ...(entry ? { entry: { id: entry.id, moment: entry.doneAt, note: entry.note } } : {}),
+  })
 
   const incomplete = activity === undefined || minutes.trim() === ''
 
@@ -79,7 +87,7 @@ export default function DowntimeForm({ onDone, onSaved, entry }: DowntimeFormPro
   }, [])
 
   async function save(): Promise<void> {
-    if (activity === undefined || incomplete || saving) {
+    if (activity === undefined || incomplete || saving || !moodLog.canSave) {
       return
     }
 
@@ -95,18 +103,22 @@ export default function DowntimeForm({ onDone, onSaved, entry }: DowntimeFormPro
         note,
       }
 
-      if (entry) {
-        await updateDowntimeEntry(entry.id, changes)
-      } else {
-        await addDowntimeEntry(changes)
-      }
+      await saveWithMood({
+        tracker: 'downtime',
+        save: () => (entry ? updateDowntimeEntry(entry.id, changes) : addDowntimeEntry(changes)),
+        momentOf: (saved) => saved.doneAt,
+        mood: moodLog.action(),
+      })
       onSaved?.()
       onDone()
     } catch (error) {
       if (error instanceof DowntimeEntryNotFoundError) {
         setGone(true)
         setErrorMessage(error.message)
-      } else if (error instanceof InvalidDowntimeEntryError) {
+      } else if (
+        error instanceof InvalidDowntimeEntryError ||
+        error instanceof InvalidMoodEntryError
+      ) {
         setErrorMessage(error.message)
       } else {
         console.error('Downtime entry could not be saved', error)
@@ -208,6 +220,8 @@ export default function DowntimeForm({ onDone, onSaved, entry }: DowntimeFormPro
             </Text>
           </Box>
 
+          <MoodLogSection log={moodLog} disabled={gone} />
+
           {errorMessage ? (
             <Box role="alert" bg="bg.error" color="fg.error" borderRadius="lg" p="3">
               {errorMessage}
@@ -222,7 +236,7 @@ export default function DowntimeForm({ onDone, onSaved, entry }: DowntimeFormPro
                   size="lg"
                   minH="12"
                   flex="1"
-                  disabled={incomplete || saving}
+                  disabled={incomplete || saving || !moodLog.canSave}
                   aria-describedby={incomplete ? saveHintId : undefined}
                 >
                   {saving ? 'Saving…' : 'Save'}

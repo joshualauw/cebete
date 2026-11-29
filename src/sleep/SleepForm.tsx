@@ -3,6 +3,10 @@ import { type ReactElement, type SubmitEvent, useEffect, useId, useRef, useState
 
 import { fromDateTimeFieldValue, toDateTimeFieldValue } from '@/mood/format'
 import { NOTE_MAX_LENGTH } from '@/mood/types'
+import { InvalidMoodEntryError } from '@/mood/validation'
+import MoodLogSection from '@/routine/MoodLogSection'
+import { saveWithMood } from '@/routine/moodLink'
+import { useMoodLog } from '@/routine/useMoodLog'
 
 import { defaultBedTime } from './defaults'
 import { formatDuration, timeAsleep } from './duration'
@@ -60,6 +64,11 @@ export default function SleepForm({ onDone, onSaved, entry }: SleepFormProps): R
   const [gone, setGone] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  // A mood made from a night is about waking up, so it takes the wake-up time.
+  const moodLog = useMoodLog({
+    tracker: 'sleep',
+    ...(entry ? { entry: { id: entry.id, moment: entry.wakeTime, note: entry.note } } : {}),
+  })
 
   const bedTime = bed === initialBed ? openedBedTime : fromDateTimeFieldValue(bed)
   const shownBedTime = fromDateTimeFieldValue(bed)
@@ -77,7 +86,7 @@ export default function SleepForm({ onDone, onSaved, entry }: SleepFormProps): R
   }
 
   async function save(): Promise<void> {
-    if (saving) {
+    if (saving || !moodLog.canSave) {
       return
     }
 
@@ -91,18 +100,22 @@ export default function SleepForm({ onDone, onSaved, entry }: SleepFormProps): R
         note,
       }
 
-      if (entry) {
-        await updateSleepEntry(entry.id, changes)
-      } else {
-        await addSleepEntry(changes)
-      }
+      await saveWithMood({
+        tracker: 'sleep',
+        save: () => (entry ? updateSleepEntry(entry.id, changes) : addSleepEntry(changes)),
+        momentOf: (saved) => saved.wakeTime,
+        mood: moodLog.action(),
+      })
       onSaved?.()
       onDone()
     } catch (error) {
       if (error instanceof SleepEntryNotFoundError) {
         setGone(true)
         setErrorMessage(error.message)
-      } else if (error instanceof InvalidSleepEntryError) {
+      } else if (
+        error instanceof InvalidSleepEntryError ||
+        error instanceof InvalidMoodEntryError
+      ) {
         setErrorMessage(error.message)
       } else {
         console.error('Sleep entry could not be saved', error)
@@ -206,6 +219,8 @@ export default function SleepForm({ onDone, onSaved, entry }: SleepFormProps): R
             </Text>
           </Box>
 
+          <MoodLogSection log={moodLog} disabled={gone} />
+
           {errorMessage ? (
             <Box role="alert" bg="bg.error" color="fg.error" borderRadius="lg" p="3">
               {errorMessage}
@@ -214,7 +229,13 @@ export default function SleepForm({ onDone, onSaved, entry }: SleepFormProps): R
 
           <Flex gap="3">
             {gone ? null : (
-              <Button type="submit" size="lg" minH="12" flex="1" disabled={saving}>
+              <Button
+                type="submit"
+                size="lg"
+                minH="12"
+                flex="1"
+                disabled={saving || !moodLog.canSave}
+              >
                 {saving ? 'Saving…' : 'Save'}
               </Button>
             )}

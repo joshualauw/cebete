@@ -26,7 +26,10 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function save(): void {
+async function save(): Promise<void> {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 }
 
@@ -47,7 +50,7 @@ describe('DowntimeForm: editing', () => {
 
     renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
     fireEvent.change(screen.getByRole('textbox', { name: 'Minutes' }), { target: { value: '55' } })
-    save()
+    await save()
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce()
@@ -62,7 +65,7 @@ describe('DowntimeForm: editing', () => {
 
     renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
     fireEvent.click(screen.getByRole('radio', { name: 'Writing' }))
-    save()
+    await save()
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce()
@@ -75,7 +78,7 @@ describe('DowntimeForm: editing', () => {
 
     renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), { target: { value: '  ' } })
-    save()
+    await save()
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledOnce()
@@ -95,7 +98,7 @@ describe('DowntimeForm: editing an entry that was deleted meanwhile', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), {
       target: { value: 'too late' },
     })
-    save()
+    await save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/no longer exists/i)
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()

@@ -5,8 +5,10 @@ import { LuPlus } from 'react-icons/lu'
 import MovementForm from '@/movement/MovementForm'
 import MovementList from '@/movement/MovementList'
 import RoutineSwitcher from '@/navigation/RoutineSwitcher'
+import { useEntryFocusRequest } from '@/navigation/useEntryFocusRequest'
 
 export default function MovementScreen(): ReactElement {
+  const focusEntryId = useEntryFocusRequest()
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
   const [announcement, setAnnouncement] = useState('')
@@ -54,7 +56,12 @@ export default function MovementScreen(): ReactElement {
             Add entry
           </Button>
         )}
-        <MovementList locked={adding} onBusyChange={setBusy} onAnnounce={setAnnouncement} />
+        <MovementList
+          locked={adding}
+          onBusyChange={setBusy}
+          onAnnounce={setAnnouncement}
+          focusEntryId={focusEntryId}
+        />
       </Stack>
     </Container>
   )

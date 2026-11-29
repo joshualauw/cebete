@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { db } from '@/db/db'
@@ -37,9 +37,11 @@ describe('MovementForm: adding', () => {
   it('offers the five exercises as chips', () => {
     renderWithProviders(<MovementForm onDone={() => undefined} />)
 
-    expect(screen.getAllByRole('checkbox').map((box) => box.closest('label')?.textContent)).toEqual(
-      ['Full body', 'Leg day', 'Core day', 'Jogging', 'Sport'],
-    )
+    const exercises = within(screen.getByRole('group', { name: /what did you do/i }))
+
+    expect(
+      exercises.getAllByRole('checkbox').map((box) => box.closest('label')?.textContent),
+    ).toEqual(['Full body', 'Leg day', 'Core day', 'Jogging', 'Sport'])
   })
 
   it('saves the chosen exercises, time and note, stamping an untouched time with the moment of saving', async () => {

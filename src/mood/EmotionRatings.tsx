@@ -8,12 +8,15 @@ type EmotionRatingsProps = {
   /** The chosen emotions with their ratings, in the order they were chosen. */
   ratings: readonly EmotionRating[]
   onChange: (emotion: Emotion, intensity: number) => void
+  /** Switches every slider off, for example when the entry the form belongs to is gone. */
+  disabled?: boolean
 }
 
 /** One 0 to 10 slider for each chosen emotion, so every feeling gets its own rating. */
 export default function EmotionRatings({
   ratings,
   onChange,
+  disabled = false,
 }: EmotionRatingsProps): ReactElement | null {
   const id = useId()
 
@@ -48,6 +51,7 @@ export default function EmotionRatings({
                 max={INTENSITY_MAX}
                 step={1}
                 value={intensity}
+                disabled={disabled}
                 onChange={(event) => {
                   onChange(emotion, Number(event.target.value))
                 }}

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { type ReactElement, useState } from 'react'
+import { type ReactElement, type ReactNode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import ConfirmedRemove from '@/shared/ConfirmedRemove'
@@ -10,9 +10,16 @@ type HarnessProps = {
   /** Whether the control stays on screen after a removal, as it does until storage catches up. */
   staysAfterRemoval?: boolean
   buttonName?: string
+  /** An extra choice for inside the question. */
+  extra?: ReactNode
 }
 
-function Harness({ remove, staysAfterRemoval = true, buttonName }: HarnessProps): ReactElement {
+function Harness({
+  remove,
+  staysAfterRemoval = true,
+  buttonName,
+  extra,
+}: HarnessProps): ReactElement {
   const [asking, setAsking] = useState(false)
   const [removed, setRemoved] = useState(false)
 
@@ -41,7 +48,9 @@ function Harness({ remove, staysAfterRemoval = true, buttonName }: HarnessProps)
             setRemoved(true)
             setAsking(false)
           }}
-        />
+        >
+          {extra}
+        </ConfirmedRemove>
       )}
       <button type="button">Somewhere else</button>
     </>
@@ -101,6 +110,35 @@ describe('ConfirmedRemove', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Remove it' })).toHaveFocus()
     })
+  })
+
+  it('shows an extra choice only while the question is open', () => {
+    renderWithProviders(
+      <Harness remove={vi.fn().mockResolvedValue(undefined)} extra={<p>An extra choice</p>} />,
+    )
+
+    expect(screen.queryByText('An extra choice')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove it' }))
+
+    expect(screen.getByText('An extra choice')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Remove this' })).toContainElement(
+      screen.getByText('An extra choice'),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+
+    expect(screen.queryByText('An extra choice')).not.toBeInTheDocument()
+  })
+
+  it('shows nothing extra when it is given nothing', () => {
+    renderWithProviders(<Harness remove={vi.fn().mockResolvedValue(undefined)} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove it' }))
+
+    expect(screen.getByRole('group', { name: 'Remove this' })).toHaveTextContent(
+      'Remove this? This cannot be undone.KeepYes, remove',
+    )
   })
 
   it('asks again with Keep focused after a removal that left it on screen', async () => {
