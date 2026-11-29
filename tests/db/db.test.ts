@@ -47,11 +47,12 @@ describe('CebeteDb', () => {
     expect(testDb.verno).toBe(SCHEMA_VERSION)
   })
 
-  it('has tables for mood, thoughts, coping, sleep and movement, and no others yet', async () => {
+  it('has tables for mood, thoughts, coping, sleep, movement and downtime, and no others yet', async () => {
     const testDb = await openTestDb()
 
     expect(testDb.tables.map((table) => table.name).sort()).toEqual([
       'copingItems',
+      'downtimeEntries',
       'moodEntries',
       'movementEntries',
       'sleepEntries',
@@ -80,6 +81,7 @@ describe('CebeteDb', () => {
     expect(upgraded.verno).toBe(SCHEMA_VERSION)
     expect(upgraded.tables.map((table) => table.name).sort()).toEqual([
       'copingItems',
+      'downtimeEntries',
       'moodEntries',
       'movementEntries',
       'sleepEntries',
@@ -346,5 +348,47 @@ describe('CebeteDb: upgrading a database made by version 6', () => {
 
     await upgraded.movementEntries.add({ movedAt: 1, exercises: ['jogging'] })
     expect(await upgraded.movementEntries.count()).toBe(1)
+  })
+})
+
+describe('CebeteDb: upgrading a database made by version 7', () => {
+  it('keeps everything stored and adds an empty downtime table', async () => {
+    const name = testDbName()
+    const old = new Dexie(name)
+
+    old.version(1).stores({})
+    old.version(2).stores({ moodEntries: '++id, createdAt' })
+    old.version(3).stores({ moodEntries: '++id, createdAt' })
+    old.version(4).stores({ moodEntries: '++id, createdAt', thoughtRecords: '++id, createdAt' })
+    old.version(5).stores({
+      moodEntries: '++id, createdAt',
+      thoughtRecords: '++id, createdAt',
+      copingItems: '++id',
+    })
+    old.version(6).stores({
+      moodEntries: '++id, createdAt',
+      thoughtRecords: '++id, createdAt',
+      copingItems: '++id',
+      sleepEntries: '++id, wakeTime',
+    })
+    old.version(7).stores({
+      moodEntries: '++id, createdAt',
+      thoughtRecords: '++id, createdAt',
+      copingItems: '++id',
+      sleepEntries: '++id, wakeTime',
+      movementEntries: '++id, movedAt',
+    })
+    await old.open()
+    await old.table('movementEntries').add({ movedAt: 1, exercises: ['jogging'] })
+    old.close()
+
+    const upgraded = await openTestDb(name)
+
+    expect(upgraded.verno).toBe(SCHEMA_VERSION)
+    expect(await upgraded.movementEntries.count()).toBe(1)
+    expect(await upgraded.downtimeEntries.count()).toBe(0)
+
+    await upgraded.downtimeEntries.add({ doneAt: 1, activity: 'reading', minutes: 30 })
+    expect(await upgraded.downtimeEntries.count()).toBe(1)
   })
 })

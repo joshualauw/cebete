@@ -24,6 +24,7 @@ describe('createBackup', () => {
       copingItems: [],
       sleepEntries: [],
       movementEntries: [],
+      downtimeEntries: [],
     })
     expect(counts).toEqual({
       moodEntries: 0,
@@ -31,6 +32,7 @@ describe('createBackup', () => {
       copingItems: 0,
       sleepEntries: 0,
       movementEntries: 0,
+      downtimeEntries: 0,
     })
     expect(skipped).toBe(0)
   })
@@ -60,6 +62,7 @@ describe('createBackup', () => {
       copingItems: 0,
       sleepEntries: 0,
       movementEntries: 0,
+      downtimeEntries: 0,
     })
     expect(file.tables.moodEntries).toHaveLength(2)
     expect(file.tables.moodEntries).toContainEqual(first)
@@ -80,6 +83,7 @@ describe('createBackup', () => {
       copingItems: 0,
       sleepEntries: 0,
       movementEntries: 0,
+      downtimeEntries: 0,
     })
     expect(skipped).toBe(2)
     // The unreadable rows are not deleted from the device by making a backup.
@@ -109,6 +113,7 @@ describe('serializeBackup', () => {
       copingItems: 0,
       sleepEntries: 0,
       movementEntries: 0,
+      downtimeEntries: 0,
     })
     expect(parsed.tables.moodEntries).toEqual([saved])
   })

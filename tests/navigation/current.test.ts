@@ -18,9 +18,12 @@ describe('isCurrentSection', () => {
     expect(isCurrentSection(paths.thoughts, '/thoughts/7')).toBe(true)
   })
 
-  it.each([paths.sleep, paths.movement])('keeps Routine current on %s below it', (pathname) => {
-    expect(isCurrentSection(paths.routine, pathname)).toBe(true)
-  })
+  it.each([paths.sleep, paths.movement, paths.downtime])(
+    'keeps Routine current on %s below it',
+    (pathname) => {
+      expect(isCurrentSection(paths.routine, pathname)).toBe(true)
+    },
+  )
 
   it('does not mistake a longer name for a section below it', () => {
     expect(isCurrentSection(paths.mood, '/moodboard')).toBe(false)

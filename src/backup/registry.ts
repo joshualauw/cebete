@@ -1,4 +1,5 @@
 import { isCopingItem } from '@/coping/validation'
+import { isDowntimeEntry } from '@/downtime/validation'
 import { convertLegacyEntry } from '@/mood/migration'
 import { isMoodEntry } from '@/mood/validation'
 import { isMovementEntry } from '@/movement/validation'
@@ -59,5 +60,11 @@ export const backupTables: Readonly<Record<string, BackupTable>> = {
     label: { one: 'movement entry', other: 'movement entries' },
     upgrade: (rows) => rows,
     isValidRow: isMovementEntry,
+  },
+  downtimeEntries: {
+    since: 8,
+    label: { one: 'downtime entry', other: 'downtime entries' },
+    upgrade: (rows) => rows,
+    isValidRow: isDowntimeEntry,
   },
 }

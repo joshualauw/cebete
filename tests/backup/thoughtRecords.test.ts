@@ -86,6 +86,7 @@ describe('backup: thought records', () => {
       copingItems: 0,
       sleepEntries: 0,
       movementEntries: 0,
+      downtimeEntries: 0,
     })
     expect(await db.thoughtRecords.count()).toBe(0)
     expect(await db.moodEntries.count()).toBe(2)

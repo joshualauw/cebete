@@ -6,6 +6,7 @@ import BottomNav from '@/navigation/BottomNav'
 import { bottomNavClearance } from '@/navigation/layout'
 import { paths } from '@/navigation/paths'
 import CopingScreen from '@/screens/CopingScreen'
+import DowntimeScreen from '@/screens/DowntimeScreen'
 import HomeScreen from '@/screens/HomeScreen'
 import MoodScreen from '@/screens/MoodScreen'
 import MovementScreen from '@/screens/MovementScreen'
@@ -31,6 +32,7 @@ export default function App(): ReactElement {
           <Route path={paths.routine} element={<Navigate to={paths.sleep} replace />} />
           <Route path={paths.sleep} element={<SleepScreen />} />
           <Route path={paths.movement} element={<MovementScreen />} />
+          <Route path={paths.downtime} element={<DowntimeScreen />} />
           <Route path={paths.settings} element={<SettingsScreen />} />
           {/* A mistyped address never shows an empty page. */}
           <Route path="*" element={<Navigate to={paths.home} replace />} />

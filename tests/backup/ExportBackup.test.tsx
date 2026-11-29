@@ -66,6 +66,7 @@ describe('ExportBackup', () => {
       copingItems: 0,
       sleepEntries: 0,
       movementEntries: 0,
+      downtimeEntries: 0,
     })
     expect(backup.tables.moodEntries).toContainEqual(first)
     expect(backup.tables.moodEntries).toContainEqual(second)
@@ -93,6 +94,7 @@ describe('ExportBackup', () => {
       copingItems: 0,
       sleepEntries: 0,
       movementEntries: 0,
+      downtimeEntries: 0,
     })
   })
 

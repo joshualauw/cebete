@@ -8,6 +8,7 @@ import { paths } from './paths'
 const trackers = [
   { label: 'Sleep', path: paths.sleep },
   { label: 'Movement', path: paths.movement },
+  { label: 'Downtime', path: paths.downtime },
 ] as const
 
 // The current choice carries aria-current="page", which the style below also uses.

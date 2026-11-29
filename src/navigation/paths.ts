@@ -14,6 +14,7 @@ export const paths = {
   routine: '/routine',
   sleep: '/routine/sleep',
   movement: '/routine/movement',
+  downtime: '/routine/downtime',
 } as const
 
 export function thoughtRecordPath(id: number): string {

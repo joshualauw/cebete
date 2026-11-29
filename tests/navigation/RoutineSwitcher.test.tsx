@@ -20,14 +20,14 @@ function currentIn(region: HTMLElement): string[] {
 }
 
 describe('the Routine switcher', () => {
-  it('offers Sleep and Movement on the sleep screen, with Sleep marked as current', () => {
+  it('offers Sleep, Movement and Downtime on the sleep screen, with Sleep marked as current', () => {
     renderWithProviders(<App />, '/routine/sleep')
 
     expect(
       within(switcher())
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Sleep', 'Movement'])
+    ).toEqual(['Sleep', 'Movement', 'Downtime'])
     expect(currentIn(switcher())).toEqual(['Sleep'])
     expect(screen.getByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
   })
@@ -60,6 +60,38 @@ describe('the Routine switcher', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Movement' })).toBeInTheDocument()
     expect(currentIn(switcher())).toEqual(['Movement'])
+    expect(currentIn(mainBar())).toEqual(['Routine'])
+  })
+
+  it('opens Downtime from Sleep and from Movement, and back, keeping Routine current in the bottom bar', async () => {
+    renderWithProviders(<App />, '/routine/sleep')
+
+    fireEvent.click(within(switcher()).getByRole('link', { name: 'Downtime' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Downtime' })).toBeInTheDocument()
+    expect(currentIn(switcher())).toEqual(['Downtime'])
+    expect(currentIn(mainBar())).toEqual(['Routine'])
+
+    fireEvent.click(within(switcher()).getByRole('link', { name: 'Movement' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Movement' })).toBeInTheDocument()
+
+    fireEvent.click(within(switcher()).getByRole('link', { name: 'Downtime' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Downtime' })).toBeInTheDocument()
+
+    fireEvent.click(within(switcher()).getByRole('link', { name: 'Sleep' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
+    expect(currentIn(switcher())).toEqual(['Sleep'])
+    expect(currentIn(mainBar())).toEqual(['Routine'])
+  })
+
+  it('opens straight on Downtime at its own address, as after a reload', () => {
+    renderWithProviders(<App />, '/routine/downtime')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Downtime' })).toBeInTheDocument()
+    expect(currentIn(switcher())).toEqual(['Downtime'])
     expect(currentIn(mainBar())).toEqual(['Routine'])
   })
 })

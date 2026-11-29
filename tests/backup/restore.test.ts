@@ -23,6 +23,7 @@ function parsed(rows: readonly unknown[]): ParsedBackup {
       copingItems: [],
       sleepEntries: [],
       movementEntries: [],
+      downtimeEntries: [],
     },
     counts: {
       moodEntries: rows.length,
@@ -30,6 +31,7 @@ function parsed(rows: readonly unknown[]): ParsedBackup {
       copingItems: 0,
       sleepEntries: 0,
       movementEntries: 0,
+      downtimeEntries: 0,
     },
   }
 }
