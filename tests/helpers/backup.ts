@@ -26,8 +26,9 @@ export function currentTables(
   thoughtRecords: readonly unknown[] = [],
   copingItems: readonly unknown[] = [],
   sleepEntries: readonly unknown[] = [],
+  movementEntries: readonly unknown[] = [],
 ): Record<string, unknown> {
-  return { moodEntries, thoughtRecords, copingItems, sleepEntries }
+  return { moodEntries, thoughtRecords, copingItems, sleepEntries, movementEntries }
 }
 
 /** The text of a backup file. Anything can be overridden, to build a file that is wrong. */

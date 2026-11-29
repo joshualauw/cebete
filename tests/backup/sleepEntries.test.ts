@@ -99,7 +99,7 @@ describe('an older backup', () => {
 
 describe('a backup made by a newer version of the app', () => {
   it('is refused, so this version never reads data it does not understand', () => {
-    expect(() => parseBackup(backupText({ version: 7 }))).toThrow()
+    expect(() => parseBackup(backupText({ version: 8 }))).toThrow()
   })
 })
 

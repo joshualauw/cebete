@@ -1,6 +1,7 @@
 import { isCopingItem } from '@/coping/validation'
 import { convertLegacyEntry } from '@/mood/migration'
 import { isMoodEntry } from '@/mood/validation'
+import { isMovementEntry } from '@/movement/validation'
 import { isSleepEntry } from '@/sleep/validation'
 import { isThoughtRecord } from '@/thoughts/validation'
 
@@ -52,5 +53,11 @@ export const backupTables: Readonly<Record<string, BackupTable>> = {
     label: { one: 'sleep entry', other: 'sleep entries' },
     upgrade: (rows) => rows,
     isValidRow: isSleepEntry,
+  },
+  movementEntries: {
+    since: 7,
+    label: { one: 'movement entry', other: 'movement entries' },
+    upgrade: (rows) => rows,
+    isValidRow: isMovementEntry,
   },
 }

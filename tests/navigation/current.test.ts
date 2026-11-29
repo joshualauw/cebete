@@ -18,8 +18,8 @@ describe('isCurrentSection', () => {
     expect(isCurrentSection(paths.thoughts, '/thoughts/7')).toBe(true)
   })
 
-  it('keeps Routine current on the sleep screen below it', () => {
-    expect(isCurrentSection(paths.routine, paths.sleep)).toBe(true)
+  it.each([paths.sleep, paths.movement])('keeps Routine current on %s below it', (pathname) => {
+    expect(isCurrentSection(paths.routine, pathname)).toBe(true)
   })
 
   it('does not mistake a longer name for a section below it', () => {
@@ -31,7 +31,7 @@ describe('isCurrentSection', () => {
     expect(isCurrentSection(paths.home, '')).toBe(true)
   })
 
-  it.each([paths.mood, paths.thoughts, paths.routine, paths.sleep, paths.settings])(
+  it.each([paths.mood, paths.thoughts, paths.routine, paths.sleep, paths.movement, paths.settings])(
     'does not mark Home as current on %s',
     (pathname) => {
       expect(isCurrentSection(paths.home, pathname)).toBe(false)

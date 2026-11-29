@@ -10,9 +10,10 @@ export const paths = {
   /** The quick "settle now" screen, entered from Home. It has no bar item of its own. */
   settle: '/settle',
   settings: '/settings',
-  /** The Routine section. It has no screen of its own yet and leads straight to the sleep log. */
+  /** The Routine section. It has no screen of its own and leads straight to the sleep log. */
   routine: '/routine',
   sleep: '/routine/sleep',
+  movement: '/routine/movement',
 } as const
 
 export function thoughtRecordPath(id: number): string {

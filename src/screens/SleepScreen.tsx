@@ -2,6 +2,7 @@ import { Button, Container, Heading, Stack, VisuallyHidden } from '@chakra-ui/re
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { LuPlus } from 'react-icons/lu'
 
+import RoutineSwitcher from '@/navigation/RoutineSwitcher'
 import SleepForm from '@/sleep/SleepForm'
 import SleepList from '@/sleep/SleepList'
 
@@ -23,6 +24,7 @@ export default function SleepScreen(): ReactElement {
   return (
     <Container maxW="lg" px="6" py="10">
       <Stack gap="6">
+        <RoutineSwitcher />
         <Heading as="h1" size="2xl" color="colorPalette.fg">
           Sleep
         </Heading>

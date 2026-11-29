@@ -11,9 +11,10 @@ describe('paths', () => {
     expect(paths.settle).toBe('/settle')
   })
 
-  it('puts Routine at its own address, with the sleep log below it', () => {
+  it('puts Routine at its own address, with the sleep log and the movement log below it', () => {
     expect(paths.routine).toBe('/routine')
     expect(paths.sleep).toBe(`${paths.routine}/sleep`)
+    expect(paths.movement).toBe(`${paths.routine}/movement`)
   })
 })
 

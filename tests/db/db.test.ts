@@ -47,12 +47,13 @@ describe('CebeteDb', () => {
     expect(testDb.verno).toBe(SCHEMA_VERSION)
   })
 
-  it('has tables for mood entries, thought records, coping items and sleep entries, and no others yet', async () => {
+  it('has tables for mood, thoughts, coping, sleep and movement, and no others yet', async () => {
     const testDb = await openTestDb()
 
     expect(testDb.tables.map((table) => table.name).sort()).toEqual([
       'copingItems',
       'moodEntries',
+      'movementEntries',
       'sleepEntries',
       'thoughtRecords',
     ])
@@ -80,6 +81,7 @@ describe('CebeteDb', () => {
     expect(upgraded.tables.map((table) => table.name).sort()).toEqual([
       'copingItems',
       'moodEntries',
+      'movementEntries',
       'sleepEntries',
       'thoughtRecords',
     ])
@@ -309,5 +311,40 @@ describe('CebeteDb: upgrading a database made by version 5', () => {
 
     await upgraded.sleepEntries.add({ bedTime: 1, wakeTime: 2 })
     expect(await upgraded.sleepEntries.count()).toBe(1)
+  })
+})
+
+describe('CebeteDb: upgrading a database made by version 6', () => {
+  it('keeps everything stored and adds an empty movement table', async () => {
+    const name = testDbName()
+    const old = new Dexie(name)
+
+    old.version(1).stores({})
+    old.version(2).stores({ moodEntries: '++id, createdAt' })
+    old.version(3).stores({ moodEntries: '++id, createdAt' })
+    old.version(4).stores({ moodEntries: '++id, createdAt', thoughtRecords: '++id, createdAt' })
+    old.version(5).stores({
+      moodEntries: '++id, createdAt',
+      thoughtRecords: '++id, createdAt',
+      copingItems: '++id',
+    })
+    old.version(6).stores({
+      moodEntries: '++id, createdAt',
+      thoughtRecords: '++id, createdAt',
+      copingItems: '++id',
+      sleepEntries: '++id, wakeTime',
+    })
+    await old.open()
+    await old.table('sleepEntries').add({ bedTime: 1, wakeTime: 2 })
+    old.close()
+
+    const upgraded = await openTestDb(name)
+
+    expect(upgraded.verno).toBe(SCHEMA_VERSION)
+    expect(await upgraded.sleepEntries.count()).toBe(1)
+    expect(await upgraded.movementEntries.count()).toBe(0)
+
+    await upgraded.movementEntries.add({ movedAt: 1, exercises: ['jogging'] })
+    expect(await upgraded.movementEntries.count()).toBe(1)
   })
 })
