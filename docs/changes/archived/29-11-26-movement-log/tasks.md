@@ -59,7 +59,3 @@ Covers: AC 1, AC 2
 - [x] Show the switcher at the top of `SleepScreen` and `MovementScreen`
 - [x] Test `tests/navigation/RoutineSwitcher.test.tsx`: both choices are shown, the current one is marked, choosing Movement from Sleep (and back) changes the screen, and Routine stays current in the bottom bar on both
 - [x] Run checks in order: typecheck → format → lint → build → test (all must pass)
-
-### Findings
-
-None yet.

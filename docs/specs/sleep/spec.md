@@ -1,6 +1,6 @@
 ## Summary
 
-The sleep log is a private record, kept only on the device, of when the user went to bed and when they woke up. Each entry is one sleep period with an optional short note, and the time asleep is worked out from the two times. It is modelled on the book's Sleep Schedule page and stays a plain record of numbers. It does not cover a summary or averages, targets or advice, any link to mood, scores, reminders, or other trackers such as meditation (movement has its own log, see [movement](../movement/spec.md)). Entries are included in backups (see [backup](../backup/spec.md)).
+The sleep log is a private record, kept only on the device, of when the user went to bed and when they woke up. Each entry is one sleep period with an optional short note, and the time asleep is worked out from the two times. It is modelled on the book's Sleep Schedule page and stays a plain record of numbers. It does not cover a summary or averages, targets or advice, any link to mood, scores, reminders, or other trackers (movement and downtime have their own logs, see [movement](../movement/spec.md) and [downtime](../downtime/spec.md)). Entries are included in backups (see [backup](../backup/spec.md)).
 
 ## How it works
 
@@ -21,7 +21,7 @@ flowchart TD
     J --> L[Entry removed]
 ```
 
-- **The screen:** "Sleep", at `/routine/sleep`. It is opened by the Routine item in the bottom bar, and `/routine` leads straight to it. A Sleep / Movement switcher sits at the top (see [app-shell](../app-shell/spec.md)).
+- **The screen:** "Sleep", at `/routine/sleep`. It is opened by the Routine item in the bottom bar, and `/routine` leads straight to it. The Routine switcher sits at the top (see [app-shell](../app-shell/spec.md)).
 - **The list:** newest first by wake-up time, updating by itself when stored data changes. Each entry shows the time asleep (such as "7 h 30 min"), the day the user woke up, "bed → wake" as times of day, and the note if any. While the first read is under way nothing is shown, so the empty state never flashes. If entries cannot be loaded, a muted message appears and the rest of the screen keeps working.
 - **Adding:** "Add entry" opens a form made for the morning. Wake-up starts at the current moment and bed time at 23:00 the evening before, and both can be changed. If that is more than 24 hours back (late in the evening), bed time starts at 23:00 today, so the form never opens with a time it would refuse. The time asleep is shown from the two times as they change, and is never typed. A wake-up the user leaves alone is stamped with the moment of saving. If saving fails, a calm message appears and everything typed stays.
 - **Editing:** the same form opens in place of the entry, titled "Edit entry" and filled with its values. A time the user does not change is kept exactly, to the millisecond. Saving keeps the entry's identity and moves it if its wake-up changed; a cleared note is removed. If the entry was deleted meanwhile, the form says so and offers only Cancel.
@@ -50,5 +50,5 @@ flowchart TD
 - [storage](../storage/spec.md): the table that holds the entries.
 - [backup](../backup/spec.md): entries are exported and restored with everything else.
 - [mood-log](../mood-log/spec.md): the date helpers and note limit this module reuses.
-- [movement](../movement/spec.md): the neighbouring tracker in Routine.
+- [movement](../movement/spec.md) and [downtime](../downtime/spec.md): the neighbouring trackers in Routine.
 - [app-shell](../app-shell/spec.md): the Routine item in the bar, the switcher, the screen's address and the theme.

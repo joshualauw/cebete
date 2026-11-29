@@ -21,7 +21,7 @@ flowchart TD
     J --> L[Entry removed]
 ```
 
-- **The screen:** "Movement", at `/routine/movement`, reached from the Sleep / Movement switcher at the top of Routine (see [app-shell](../app-shell/spec.md)). The Routine item in the bottom bar stays current on it.
+- **The screen:** "Movement", at `/routine/movement`, reached from the Routine switcher at the top of Routine (see [app-shell](../app-shell/spec.md)). The Routine item in the bottom bar stays current on it.
 - **The exercises:** Full body, Leg day, Core day, Jogging and Sport, shown as chips in the style of the mood picker. One to three can be chosen; once three are chosen the others are switched off until one is taken back, and a polite message says so. Anything else goes in the note.
 - **The list:** newest first, updating by itself when stored data changes. Each entry shows its exercises, the day and the time of day, and the note if any. While the first read is under way nothing is shown, so the empty state never flashes. If entries cannot be loaded, a muted message appears and the rest of the screen keeps working.
 - **Adding:** "Add entry" opens a form with the date and time at the current moment, the exercise chips and the note. Save stays off until an exercise is chosen, and a hint says what to do. A time the user leaves alone is stamped with the moment of saving. If saving fails, a calm message appears and everything chosen and typed stays.
@@ -50,5 +50,5 @@ flowchart TD
 - [storage](../storage/spec.md): the table that holds the entries.
 - [backup](../backup/spec.md): entries are exported and restored with everything else.
 - [mood-log](../mood-log/spec.md): the date helpers and note limit this module reuses, and the chip style of its picker.
-- [sleep](../sleep/spec.md): the neighbouring tracker in Routine.
+- [sleep](../sleep/spec.md) and [downtime](../downtime/spec.md): the neighbouring trackers in Routine.
 - [app-shell](../app-shell/spec.md): the switcher, the screen's address and the theme.
