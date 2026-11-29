@@ -32,7 +32,7 @@ export default function RoutineSwitcher(): ReactElement {
 
   return (
     <chakra.nav aria-label="Routine">
-      <Flex borderBottomWidth="1px" borderColor="border">
+      <Flex>
         {trackers.map(({ label, path, icon: Icon }) => (
           <TabLink
             key={path}
@@ -48,20 +48,17 @@ export default function RoutineSwitcher(): ReactElement {
             justifyContent="center"
             gap="1.5"
             minH="12"
-            // The underline of the current tab sits on the row's own line. It is transparent on
-            // the others, so nothing moves when the current tab changes.
-            borderBottomWidth="3px"
-            borderBottomColor="transparent"
-            marginBottom="-1px"
+            borderRadius="lg"
             // A smaller label on the narrowest phones, where icon and label would not fit.
             fontSize="xs"
             css={{ '@media (min-width: 22.5rem)': { fontSize: 'sm' } }}
             fontWeight="medium"
             color="fg.muted"
             textDecoration="none"
+            // The current tab is picked out with a soft tint, as in the bottom bar.
             _currentPage={{
+              bg: 'colorPalette.subtle',
               color: 'colorPalette.fg',
-              borderBottomColor: 'colorPalette.solid',
               fontWeight: 'bold',
             }}
             _focusVisible={{
