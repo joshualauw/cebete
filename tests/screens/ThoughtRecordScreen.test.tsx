@@ -61,8 +61,8 @@ describe('ThoughtRecordScreen: the thought', () => {
 
     expect(part.getByText('Team meeting')).toBeInTheDocument()
     expect(part.getByText('I will fail')).toBeInTheDocument()
-    expect(part.getByText('Anxious')).toBeInTheDocument()
-    expect(part.getByText('Sad')).toBeInTheDocument()
+    expect(await part.findByText('Anxious')).toBeInTheDocument()
+    expect(await part.findByText('Sad')).toBeInTheDocument()
     expect(thoughtPart().textContent).toContain('7/10')
     expect(thoughtPart().textContent).toContain('3/10')
     expect(part.getByText('I stayed quiet')).toBeInTheDocument()
@@ -126,8 +126,8 @@ describe('ThoughtRecordScreen: the challenge', () => {
     expect(part.getByText('I have stumbled before')).toBeInTheDocument()
     expect(part.getByText('I have prepared well')).toBeInTheDocument()
     expect(part.getByText('Before and now')).toBeInTheDocument()
-    expect(part.getByText('From 8 to 4 out of 10')).toBeInTheDocument()
-    expect(part.getByText('From 7 to 3 out of 10')).toBeInTheDocument()
+    expect(await part.findByText('From 8 to 4 out of 10')).toBeInTheDocument()
+    expect(await part.findByText('From 7 to 3 out of 10')).toBeInTheDocument()
     expect(part.queryByText(/has not been challenged yet/i)).not.toBeInTheDocument()
   })
 

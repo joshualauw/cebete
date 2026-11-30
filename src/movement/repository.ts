@@ -1,21 +1,30 @@
+import { areChoosable } from '@/chips/repository'
 import { db } from '@/db/db'
 
 import { MovementEntryNotFoundError } from './errors'
 import type { MovementEntry, NewMovementEntry } from './types'
-import { isMovementEntry, validateMovementEntry } from './validation'
+import { InvalidMovementEntryError, isMovementEntry, validateMovementEntry } from './validation'
 
 /** Saves a new movement entry and returns it as stored. Nothing is saved if it breaks a rule. */
 export async function addMovementEntry(input: NewMovementEntry): Promise<MovementEntry> {
   const entry = validateMovementEntry(input)
-  const id = await db.movementEntries.add(entry)
 
-  return { ...entry, id }
+  return db.transaction('rw', db.movementEntries, db.chips, async () => {
+    if (!(await areChoosable('exercise', entry.exercises, []))) {
+      throw new InvalidMovementEntryError('exercises', 'Choose exercises from the list.')
+    }
+
+    const id = await db.movementEntries.add(entry)
+
+    return { ...entry, id }
+  })
 }
 
 /**
  * Replaces a saved entry with an edited one, keeping its id. The edit is checked first, and
  * nothing is saved if it breaks a rule. An entry that is gone is never recreated. A note that
- * was cleared is removed from the stored entry.
+ * was cleared is removed from the stored entry. An exercise that has since been archived stays
+ * allowed on an entry that already uses it.
  */
 export async function updateMovementEntry(
   id: number,
@@ -23,9 +32,17 @@ export async function updateMovementEntry(
 ): Promise<MovementEntry> {
   const entry = validateMovementEntry(input)
 
-  return db.transaction('rw', db.movementEntries, async () => {
-    if ((await db.movementEntries.get(id)) === undefined) {
+  return db.transaction('rw', db.movementEntries, db.chips, async () => {
+    const existing: unknown = await db.movementEntries.get(id)
+
+    if (existing === undefined) {
       throw new MovementEntryNotFoundError()
+    }
+
+    const alreadyUsed = isMovementEntry(existing) ? existing.exercises : []
+
+    if (!(await areChoosable('exercise', entry.exercises, alreadyUsed))) {
+      throw new InvalidMovementEntryError('exercises', 'Choose exercises from the list.')
     }
 
     const updated: MovementEntry = { ...entry, id }

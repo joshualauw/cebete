@@ -1,9 +1,12 @@
 import { Box, Button, chakra, Flex, Heading, Stack, Text } from '@chakra-ui/react'
 import { type ReactElement, type SubmitEvent, useEffect, useId, useRef, useState } from 'react'
 
-import EmotionPicker from './EmotionPicker'
+import { chipLabel, withoutMissingRatings } from '@/chips/choices'
+import type { ChipId } from '@/chips/types'
+import { useChips } from '@/chips/useChips'
+
+import EmotionChoice from './EmotionChoice'
 import EmotionRatings from './EmotionRatings'
-import type { Emotion } from './emotions'
 import { fromDateTimeFieldValue, toDateTimeFieldValue } from './format'
 import { MoodEntryNotFoundError } from './errors'
 import { rateEmotion, toggleEmotionRating } from './ratings'
@@ -48,7 +51,8 @@ export default function MoodForm({ onDone, onSaved, entry }: MoodFormProps): Rea
   const timeId = `${id}-time`
   const saveHintId = `${id}-save-hint`
 
-  const [ratings, setRatings] = useState<readonly EmotionRating[]>(entry?.emotions ?? [])
+  const emotionChips = useChips('emotion')
+  const [picked, setPicked] = useState<readonly EmotionRating[]>(entry?.emotions ?? [])
   const [note, setNote] = useState(entry?.note ?? '')
   // The field only shows the minute, so the time is left to the saved entry (or the moment of
   // saving) unless the user changes the field.
@@ -59,6 +63,11 @@ export default function MoodForm({ onDone, onSaved, entry }: MoodFormProps): Rea
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
 
+  // An emotion deleted meanwhile, in another tab, is dropped from what was chosen, so the form is
+  // never stuck on a chip it can neither show nor take back. The entry's own emotions stay.
+  const knownChips = emotionChips.status === 'ready' ? emotionChips.chips : undefined
+  const own = entry?.emotions.map((rating) => rating.emotion) ?? []
+  const ratings = withoutMissingRatings(picked, knownChips, own)
   const noneChosen = ratings.length === 0
 
   // Move focus into the form when it opens, so keyboard and screen reader users land in it.
@@ -66,12 +75,16 @@ export default function MoodForm({ onDone, onSaved, entry }: MoodFormProps): Rea
     titleRef.current?.focus()
   }, [])
 
-  function toggleEmotion(emotion: Emotion): void {
-    setRatings((current) => toggleEmotionRating(current, emotion))
+  function toggleEmotion(emotion: ChipId): void {
+    setPicked((current) =>
+      toggleEmotionRating(withoutMissingRatings(current, knownChips, own), emotion),
+    )
   }
 
-  function rate(emotion: Emotion, intensity: number): void {
-    setRatings((current) => rateEmotion(current, emotion, intensity))
+  function rate(emotion: ChipId, intensity: number): void {
+    setPicked((current) =>
+      rateEmotion(withoutMissingRatings(current, knownChips, own), emotion, intensity),
+    )
   }
 
   async function save(): Promise<void> {
@@ -144,12 +157,18 @@ export default function MoodForm({ onDone, onSaved, entry }: MoodFormProps): Rea
             {entry ? 'Edit entry' : 'New entry'}
           </Heading>
 
-          <EmotionPicker
+          <EmotionChoice
+            chips={emotionChips}
             selected={ratings.map(({ emotion }) => emotion)}
+            own={own}
             onToggle={toggleEmotion}
           />
 
-          <EmotionRatings ratings={ratings} onChange={rate} />
+          <EmotionRatings
+            ratings={ratings}
+            labelOf={knownChips ? (emotion) => chipLabel(knownChips, emotion) : undefined}
+            onChange={rate}
+          />
 
           <Box>
             <chakra.label htmlFor={noteId} display="block" mb="2" fontWeight="semibold">

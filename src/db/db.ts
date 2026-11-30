@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
 
+import { defaultChips } from '@/chips/defaults'
+import type { Chip } from '@/chips/types'
 import { starterItems } from '@/coping/starters'
 import type { CopingItem } from '@/coping/types'
 import type { DowntimeEntry } from '@/downtime/types'
@@ -16,7 +18,7 @@ export const DB_NAME = 'cebete'
  * declaring a new version, so existing data is migrated instead of lost. Old versions stay
  * declared below, because a device may still hold a database created by one of them.
  */
-export const SCHEMA_VERSION = 8
+export const SCHEMA_VERSION = 10
 
 const MOOD_ENTRIES = 'moodEntries'
 const THOUGHT_RECORDS = 'thoughtRecords'
@@ -24,6 +26,7 @@ const COPING_ITEMS = 'copingItems'
 const SLEEP_ENTRIES = 'sleepEntries'
 const MOVEMENT_ENTRIES = 'movementEntries'
 const DOWNTIME_ENTRIES = 'downtimeEntries'
+const CHIPS = 'chips'
 
 /** Moves entries saved in the old single-emotion layout to the new one. */
 async function upgradeMoodEntries(transaction: Transaction): Promise<void> {
@@ -53,6 +56,8 @@ export class CebeteDb extends Dexie {
   declare movementEntries: EntityTable<MovementEntry, 'id'>
   /** Downtime entries, listed by the time the user did them. */
   declare downtimeEntries: EntityTable<DowntimeEntry, 'id'>
+  /** The choices the user picks from in the trackers, by list. */
+  declare chips: EntityTable<Chip, 'id'>
 
   constructor(name: string = DB_NAME) {
     super(name)
@@ -94,7 +99,7 @@ export class CebeteDb extends Dexie {
       [MOVEMENT_ENTRIES]: '++id, movedAt',
     })
     // Version 8: adds the downtime entries table, listed by the time the user did them.
-    this.version(SCHEMA_VERSION).stores({
+    this.version(8).stores({
       [MOOD_ENTRIES]: '++id, createdAt',
       [THOUGHT_RECORDS]: '++id, createdAt',
       [COPING_ITEMS]: '++id',
@@ -102,11 +107,43 @@ export class CebeteDb extends Dexie {
       [MOVEMENT_ENTRIES]: '++id, movedAt',
       [DOWNTIME_ENTRIES]: '++id, doneAt',
     })
+    // Version 9: adds the chips table, keyed by a stable id. Entries already store the ids of the
+    // default chips, so they need no change; the upgrade only adds the exercise and activity defaults.
+    this.version(9)
+      .stores({
+        [MOOD_ENTRIES]: '++id, createdAt',
+        [THOUGHT_RECORDS]: '++id, createdAt',
+        [COPING_ITEMS]: '++id',
+        [SLEEP_ENTRIES]: '++id, wakeTime',
+        [MOVEMENT_ENTRIES]: '++id, movedAt',
+        [DOWNTIME_ENTRIES]: '++id, doneAt',
+        [CHIPS]: 'id, list',
+      })
+      .upgrade(async (transaction) => {
+        await transaction.table(CHIPS).bulkPut([...defaultChips(['exercise', 'activity'])])
+      })
+    // Version 10: emotions join the chips. Mood entries and thought records already store the names
+    // of the default emotions, which become their ids, so entries need no change; the upgrade only
+    // adds the emotion defaults, and leaves every other chip as the user made it.
+    this.version(SCHEMA_VERSION)
+      .stores({
+        [MOOD_ENTRIES]: '++id, createdAt',
+        [THOUGHT_RECORDS]: '++id, createdAt',
+        [COPING_ITEMS]: '++id',
+        [SLEEP_ENTRIES]: '++id, wakeTime',
+        [MOVEMENT_ENTRIES]: '++id, movedAt',
+        [DOWNTIME_ENTRIES]: '++id, doneAt',
+        [CHIPS]: 'id, list',
+      })
+      .upgrade(async (transaction) => {
+        await transaction.table(CHIPS).bulkPut([...defaultChips(['emotion'])])
+      })
 
-    // A brand-new library starts with a few techniques to hand. This runs only when the database
-    // is created, never on an upgrade, so what the user edits or deletes stays that way.
+    // A brand-new library and chip lists start with their defaults. This runs only when the
+    // database is created, never on a plain reopen, so what the user edits or archives stays that way.
     this.on('populate', async (transaction) => {
       await transaction.table(COPING_ITEMS).bulkAdd([...starterItems()])
+      await transaction.table(CHIPS).bulkAdd([...defaultChips()])
     })
   }
 }

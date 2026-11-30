@@ -6,7 +6,7 @@ import { toDateTimeFieldValue } from '@/mood/format'
 import MoodForm from '@/mood/MoodForm'
 import { addMoodEntry, deleteMoodEntry } from '@/mood/repository'
 import type { MoodEntry } from '@/mood/types'
-import { renderWithProviders } from '@tests/helpers/render'
+import { renderWithEmotions } from '@tests/helpers/render'
 
 // A moment well in the past, with seconds and milliseconds the date field cannot show.
 const SAVED_AT = new Date(2026, 5, 10, 14, 35, 42, 123).getTime()
@@ -59,8 +59,8 @@ async function stored(): Promise<MoodEntry | undefined> {
 }
 
 describe('MoodForm: editing an entry', () => {
-  it('opens filled with the entry, under its own title', () => {
-    renderWithProviders(<MoodForm entry={entry} onDone={() => undefined} />)
+  it('opens filled with the entry, under its own title', async () => {
+    await renderWithEmotions(<MoodForm entry={entry} onDone={() => undefined} />)
 
     expect(screen.getByRole('heading', { name: 'Edit entry' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Anxious' })).toBeChecked()
@@ -72,8 +72,8 @@ describe('MoodForm: editing an entry', () => {
     expect(timeField()).toHaveValue(toDateTimeFieldValue(SAVED_AT))
   })
 
-  it('moves focus into the form when it opens', () => {
-    renderWithProviders(<MoodForm entry={entry} onDone={() => undefined} />)
+  it('moves focus into the form when it opens', async () => {
+    await renderWithEmotions(<MoodForm entry={entry} onDone={() => undefined} />)
 
     expect(screen.getByRole('heading', { name: 'Edit entry' })).toHaveFocus()
   })
@@ -82,7 +82,7 @@ describe('MoodForm: editing an entry', () => {
     const onDone = vi.fn()
     const onSaved = vi.fn()
 
-    renderWithProviders(<MoodForm entry={entry} onDone={onDone} onSaved={onSaved} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={onDone} onSaved={onSaved} />)
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Hopeful' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Calm' }))
@@ -110,7 +110,7 @@ describe('MoodForm: editing an entry', () => {
   it('keeps the exact time when the date and time field is not touched', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MoodForm entry={entry} onDone={onDone} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={onDone} />)
     fireEvent.change(noteField(), { target: { value: 'changed' } })
     save()
 
@@ -123,7 +123,7 @@ describe('MoodForm: editing an entry', () => {
   it('saves a new time chosen in the field', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MoodForm entry={entry} onDone={onDone} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={onDone} />)
     fireEvent.change(timeField(), { target: { value: '2026-06-09T08:15' } })
     save()
 
@@ -136,7 +136,7 @@ describe('MoodForm: editing an entry', () => {
   it('removes the note when it is cleared', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MoodForm entry={entry} onDone={onDone} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={onDone} />)
     fireEvent.change(noteField(), { target: { value: '' } })
     save()
 
@@ -150,7 +150,7 @@ describe('MoodForm: editing an entry', () => {
     const onDone = vi.fn()
     const before = await stored()
 
-    renderWithProviders(<MoodForm entry={entry} onDone={onDone} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={onDone} />)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Calm' }))
     fireEvent.change(noteField(), { target: { value: 'never saved' } })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -159,8 +159,8 @@ describe('MoodForm: editing an entry', () => {
     expect(await stored()).toEqual(before)
   })
 
-  it('cannot be saved with no emotion chosen', () => {
-    renderWithProviders(<MoodForm entry={entry} onDone={() => undefined} />)
+  it('cannot be saved with no emotion chosen', async () => {
+    await renderWithEmotions(<MoodForm entry={entry} onDone={() => undefined} />)
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Anxious' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Hopeful' }))
@@ -172,7 +172,7 @@ describe('MoodForm: editing an entry', () => {
     const onDone = vi.fn()
     const before = await stored()
 
-    renderWithProviders(<MoodForm entry={entry} onDone={onDone} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={onDone} />)
     fireEvent.change(timeField(), { target: { value: '2999-01-01T09:00' } })
     fireEvent.change(noteField(), { target: { value: 'kept in the form' } })
     save()
@@ -184,7 +184,7 @@ describe('MoodForm: editing an entry', () => {
   })
 
   it('refuses an empty date and time with a clear message', async () => {
-    renderWithProviders(<MoodForm entry={entry} onDone={() => undefined} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={() => undefined} />)
     fireEvent.change(timeField(), { target: { value: '' } })
     save()
 
@@ -198,7 +198,7 @@ describe('MoodForm: editing an entry', () => {
     const before = await stored()
 
     vi.spyOn(db.moodEntries, 'put').mockRejectedValue(new Error('storage unavailable'))
-    renderWithProviders(<MoodForm entry={entry} onDone={onDone} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={onDone} />)
     fireEvent.change(noteField(), { target: { value: 'try again' } })
     save()
 
@@ -215,7 +215,7 @@ describe('MoodForm: editing an entry', () => {
   it('says so when the entry was deleted meanwhile, recreates nothing, and offers only Cancel', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MoodForm entry={entry} onDone={onDone} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={onDone} />)
     await deleteMoodEntry(entry.id)
     save()
 
@@ -230,7 +230,7 @@ describe('MoodForm: editing an entry', () => {
     const put = vi.spyOn(db.moodEntries, 'put')
     const onDone = vi.fn()
 
-    renderWithProviders(<MoodForm entry={entry} onDone={onDone} />)
+    await renderWithEmotions(<MoodForm entry={entry} onDone={onDone} />)
 
     const button = screen.getByRole('button', { name: 'Save' })
 

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 
@@ -22,8 +22,8 @@ function tick(): void {
   fireEvent.click(screen.getByRole('checkbox', { name: 'Also log how I feel' }))
 }
 
-function choose(label: string): void {
-  fireEvent.click(screen.getByRole('checkbox', { name: label }))
+async function choose(label: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('checkbox', { name: label }))
 }
 
 describe('MoodLogSection: adding', () => {
@@ -35,42 +35,44 @@ describe('MoodLogSection: adding', () => {
     expect(screen.getByLabelText('can save')).toHaveTextContent('true')
   })
 
-  it('reveals the emotion chips and a slider for each chosen one, with no date or note field', () => {
+  it('reveals the emotion chips and a slider for each chosen one, with no date or note field', async () => {
     renderWithProviders(<Harness />)
 
     tick()
-    choose('Happy')
+    await choose('Happy')
 
-    expect(screen.getByRole('checkbox', { name: 'Happy' })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Happy' })).toBeChecked()
     expect(screen.getByRole('slider', { name: 'Happy intensity' })).toHaveValue('5')
     expect(screen.queryByLabelText(/date and time/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
-  it('offers the whole list of emotions, as the Mood log does', () => {
+  it('offers the whole list of emotions, as the Mood log does', async () => {
     renderWithProviders(<Harness />)
 
     tick()
 
-    expect(screen.getAllByRole('checkbox')).toHaveLength(13)
+    await waitFor(() => {
+      expect(screen.getAllByRole('checkbox')).toHaveLength(13)
+    })
   })
 
-  it('stops at three emotions, until one is taken back', () => {
+  it('stops at three emotions, until one is taken back', async () => {
     renderWithProviders(<Harness />)
 
     tick()
-    choose('Happy')
-    choose('Calm')
-    choose('Tired')
+    await choose('Happy')
+    await choose('Calm')
+    await choose('Tired')
 
-    expect(screen.getByRole('checkbox', { name: 'Sad' })).toBeDisabled()
+    expect(await screen.findByRole('checkbox', { name: 'Sad' })).toBeDisabled()
 
-    choose('Tired')
+    await choose('Tired')
 
-    expect(screen.getByRole('checkbox', { name: 'Sad' })).toBeEnabled()
+    expect(await screen.findByRole('checkbox', { name: 'Sad' })).toBeEnabled()
   })
 
-  it('says what to do, and cannot be saved, until an emotion is chosen', () => {
+  it('says what to do, and cannot be saved, until an emotion is chosen', async () => {
     renderWithProviders(<Harness />)
 
     tick()
@@ -78,17 +80,17 @@ describe('MoodLogSection: adding', () => {
     expect(screen.getByText('Choose how you feel to save your entry.')).toBeInTheDocument()
     expect(screen.getByLabelText('can save')).toHaveTextContent('false')
 
-    choose('Happy')
+    await choose('Happy')
 
     expect(screen.queryByText('Choose how you feel to save your entry.')).not.toBeInTheDocument()
     expect(screen.getByLabelText('can save')).toHaveTextContent('true')
   })
 
-  it('drops the chosen emotions when it is unticked, and starts fresh when ticked again', () => {
+  it('drops the chosen emotions when it is unticked, and starts fresh when ticked again', async () => {
     renderWithProviders(<Harness />)
 
     tick()
-    choose('Happy')
+    await choose('Happy')
     tick()
 
     expect(screen.queryByRole('checkbox', { name: 'Happy' })).not.toBeInTheDocument()
@@ -96,7 +98,7 @@ describe('MoodLogSection: adding', () => {
 
     tick()
 
-    expect(screen.getByRole('checkbox', { name: 'Happy' })).not.toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Happy' })).not.toBeChecked()
   })
 
   it('has no box to update the time and note when there is no mood yet', () => {

@@ -2,6 +2,7 @@ import { Box, Button, chakra, Flex, Text, VisuallyHidden } from '@chakra-ui/reac
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { LuPencil } from 'react-icons/lu'
 
+import type { ChipId } from '@/chips/types'
 import { formatEntryDate } from '@/mood/format'
 import type { MoodEntry } from '@/mood/types'
 import { landedScrollMarginBottom, landedStyle, useJumpFocus } from '@/navigation/useJumpFocus'
@@ -35,6 +36,8 @@ type SleepEntryItemProps = {
   onJumped?: () => void
   /** The mood entry logged with this entry, if any. It is shown as a quiet line. */
   mood?: MoodEntry | undefined
+  /** The label of an emotion by its id, or nothing until the names are known. */
+  emotionLabelOf?: ((id: ChipId) => string) | undefined
 }
 
 /** One night: the time asleep, when the user went to bed and woke up, the day, and the note. */
@@ -50,6 +53,7 @@ export default function SleepEntryItem({
   jumpTarget = false,
   onJumped,
   mood,
+  emotionLabelOf,
 }: SleepEntryItemProps): ReactElement {
   const editRef = useRef<HTMLButtonElement>(null)
   const cardRef = useRef<HTMLLIElement>(null)
@@ -108,7 +112,7 @@ export default function SleepEntryItem({
           {entry.note}
         </Text>
       ) : null}
-      {mood ? <RoutineMoodLine mood={mood} /> : null}
+      {mood ? <RoutineMoodLine mood={mood} labelOf={emotionLabelOf} /> : null}
 
       <Flex mt="2" justify="flex-end" align="center" gap="1">
         {asking ? null : (

@@ -97,7 +97,6 @@ describe('a damaged downtime entry in a backup', () => {
   it.each([
     ['no time', { id: 1, activity: 'reading', minutes: 5 }],
     ['no activity', { id: 1, doneAt: 5, minutes: 5 }],
-    ['an unknown activity', { id: 1, doneAt: 5, activity: 'yoga', minutes: 5 }],
     ['no minutes', { id: 1, doneAt: 5, activity: 'reading' }],
     ['minutes out of range', { id: 1, doneAt: 5, activity: 'reading', minutes: 721 }],
     ['no id', { doneAt: 5, activity: 'reading', minutes: 5 }],

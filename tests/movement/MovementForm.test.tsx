@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/db/db'
 import { toDateTimeFieldValue } from '@/mood/format'
 import MovementForm from '@/movement/MovementForm'
-import { renderWithProviders } from '@tests/helpers/render'
+import { renderWithChips } from '@tests/helpers/render'
 
 // A moment well in the past, with seconds and milliseconds the date field cannot show.
 const OPENED_AT = new Date(2026, 5, 10, 14, 35, 42, 123).getTime()
@@ -27,15 +27,15 @@ function save(): void {
 }
 
 describe('MovementForm: adding', () => {
-  it('opens titled New entry, with focus inside and the time at the current moment', () => {
-    renderWithProviders(<MovementForm onDone={() => undefined} />)
+  it('opens titled New entry, with focus inside and the time at the current moment', async () => {
+    await renderWithChips(<MovementForm onDone={() => undefined} />, 'checkbox')
 
     expect(screen.getByRole('heading', { name: 'New entry' })).toHaveFocus()
     expect(screen.getByLabelText('Date and time')).toHaveValue(toDateTimeFieldValue(OPENED_AT))
   })
 
-  it('offers the five exercises as chips', () => {
-    renderWithProviders(<MovementForm onDone={() => undefined} />)
+  it('offers the five exercises as chips', async () => {
+    await renderWithChips(<MovementForm onDone={() => undefined} />, 'checkbox')
 
     const exercises = within(screen.getByRole('group', { name: /what did you do/i }))
 
@@ -47,7 +47,7 @@ describe('MovementForm: adding', () => {
   it('saves the chosen exercises, time and note, stamping an untouched time with the moment of saving', async () => {
     const onDone = vi.fn()
     const onSaved = vi.fn()
-    renderWithProviders(<MovementForm onDone={onDone} onSaved={onSaved} />)
+    await renderWithChips(<MovementForm onDone={onDone} onSaved={onSaved} />, 'checkbox')
 
     choose('Leg day')
     choose('Core day')
@@ -73,7 +73,7 @@ describe('MovementForm: adding', () => {
 
   it('saves a time the user changed', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm onDone={onDone} />)
+    await renderWithChips(<MovementForm onDone={onDone} />, 'checkbox')
 
     choose('Jogging')
     fireEvent.change(screen.getByLabelText('Date and time'), {
@@ -89,8 +89,8 @@ describe('MovementForm: adding', () => {
     )
   })
 
-  it('takes a chip back when it is tapped again', () => {
-    renderWithProviders(<MovementForm onDone={() => undefined} />)
+  it('takes a chip back when it is tapped again', async () => {
+    await renderWithChips(<MovementForm onDone={() => undefined} />, 'checkbox')
 
     choose('Sport')
     choose('Sport')
@@ -99,8 +99,8 @@ describe('MovementForm: adding', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
-  it('stops at three exercises and says so, until one is taken back', () => {
-    renderWithProviders(<MovementForm onDone={() => undefined} />)
+  it('stops at three exercises and says so, until one is taken back', async () => {
+    await renderWithChips(<MovementForm onDone={() => undefined} />, 'checkbox')
 
     choose('Full body')
     choose('Leg day')
@@ -114,8 +114,8 @@ describe('MovementForm: adding', () => {
     expect(screen.getByRole('checkbox', { name: 'Jogging' })).toBeEnabled()
   })
 
-  it('cannot be saved with no exercise chosen, and says what to do', () => {
-    renderWithProviders(<MovementForm onDone={() => undefined} />)
+  it('cannot be saved with no exercise chosen, and says what to do', async () => {
+    await renderWithChips(<MovementForm onDone={() => undefined} />, 'checkbox')
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(screen.getByText('Choose what you did to save your entry.')).toBeInTheDocument()
@@ -123,7 +123,7 @@ describe('MovementForm: adding', () => {
 
   it('explains a time in the future, keeps what was typed and saves nothing', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm onDone={onDone} />)
+    await renderWithChips(<MovementForm onDone={onDone} />, 'checkbox')
 
     choose('Sport')
     fireEvent.change(screen.getByLabelText('Date and time'), {
@@ -139,9 +139,9 @@ describe('MovementForm: adding', () => {
     expect(await db.movementEntries.count()).toBe(0)
   })
 
-  it('closes without saving when the user cancels', () => {
+  it('closes without saving when the user cancels', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm onDone={onDone} />)
+    await renderWithChips(<MovementForm onDone={onDone} />, 'checkbox')
 
     choose('Sport')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -155,7 +155,7 @@ describe('MovementForm: when saving fails', () => {
     const report = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     vi.spyOn(db.movementEntries, 'add').mockRejectedValueOnce(new Error('storage unavailable'))
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm onDone={onDone} />)
+    await renderWithChips(<MovementForm onDone={onDone} />, 'checkbox')
 
     choose('Jogging')
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), {

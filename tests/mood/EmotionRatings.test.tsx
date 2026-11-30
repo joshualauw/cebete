@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import EmotionRatings from '@/mood/EmotionRatings'
 import type { EmotionRating } from '@/mood/types'
+import { defaultLabelOf } from '@tests/helpers/chips'
 import { renderWithProviders } from '@tests/helpers/render'
 
 const ratings: readonly EmotionRating[] = [
@@ -12,14 +13,18 @@ const ratings: readonly EmotionRating[] = [
 
 describe('EmotionRatings', () => {
   it('shows nothing when no emotion is chosen', () => {
-    renderWithProviders(<EmotionRatings ratings={[]} onChange={() => undefined} />)
+    renderWithProviders(
+      <EmotionRatings labelOf={defaultLabelOf} ratings={[]} onChange={() => undefined} />,
+    )
 
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
     expect(screen.queryAllByRole('slider')).toHaveLength(0)
   })
 
   it('gives each chosen emotion its own labelled 0 to 10 slider, in the order chosen', () => {
-    renderWithProviders(<EmotionRatings ratings={ratings} onChange={() => undefined} />)
+    renderWithProviders(
+      <EmotionRatings labelOf={defaultLabelOf} ratings={ratings} onChange={() => undefined} />,
+    )
 
     const sliders = screen.getAllByRole('slider')
 
@@ -37,7 +42,9 @@ describe('EmotionRatings', () => {
   })
 
   it('always shows each number, out of 10', () => {
-    renderWithProviders(<EmotionRatings ratings={ratings} onChange={() => undefined} />)
+    renderWithProviders(
+      <EmotionRatings labelOf={defaultLabelOf} ratings={ratings} onChange={() => undefined} />,
+    )
 
     expect(screen.getByText('2/10')).toBeInTheDocument()
     expect(screen.getByText('7/10')).toBeInTheDocument()
@@ -45,7 +52,9 @@ describe('EmotionRatings', () => {
 
   it('reports which emotion was rated, and the new rating', () => {
     const onChange = vi.fn()
-    renderWithProviders(<EmotionRatings ratings={ratings} onChange={onChange} />)
+    renderWithProviders(
+      <EmotionRatings labelOf={defaultLabelOf} ratings={ratings} onChange={onChange} />,
+    )
 
     fireEvent.change(screen.getByRole('slider', { name: 'Anxious intensity' }), {
       target: { value: '9' },

@@ -8,6 +8,7 @@ import { paths } from '@/navigation/paths'
 import CopingScreen from '@/screens/CopingScreen'
 import DowntimeScreen from '@/screens/DowntimeScreen'
 import HomeScreen from '@/screens/HomeScreen'
+import ManageChipsScreen from '@/screens/ManageChipsScreen'
 import MoodScreen from '@/screens/MoodScreen'
 import MovementScreen from '@/screens/MovementScreen'
 import SettingsScreen from '@/screens/SettingsScreen'
@@ -34,6 +35,23 @@ export default function App(): ReactElement {
           <Route path={paths.movement} element={<MovementScreen />} />
           <Route path={paths.downtime} element={<DowntimeScreen />} />
           <Route path={paths.settings} element={<SettingsScreen />} />
+          <Route
+            path={paths.manageChips}
+            element={<Navigate to={paths.manageChipsExercises} replace />}
+          />
+          <Route
+            path={paths.manageChipsExercises}
+            element={<ManageChipsScreen list="exercise" />}
+          />
+          <Route
+            path={paths.manageChipsActivities}
+            element={<ManageChipsScreen list="activity" />}
+          />
+          <Route path={paths.manageChipsEmotions} element={<ManageChipsScreen list="emotion" />} />
+          <Route
+            path={`${paths.manageChips}/*`}
+            element={<Navigate to={paths.manageChipsExercises} replace />}
+          />
           {/* A mistyped address never shows an empty page. */}
           <Route path="*" element={<Navigate to={paths.home} replace />} />
         </Routes>

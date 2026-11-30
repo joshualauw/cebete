@@ -7,7 +7,7 @@ import MovementForm from '@/movement/MovementForm'
 import { addMovementEntry } from '@/movement/repository'
 import type { MovementEntry } from '@/movement/types'
 import { saveWithMood } from '@/routine/moodLink'
-import { renderWithProviders } from '@tests/helpers/render'
+import { renderWithChips } from '@tests/helpers/render'
 
 const OPENED_AT = new Date(2026, 5, 10, 14, 35, 42, 123).getTime()
 const MOVED_AT = new Date(2026, 0, 4, 18, 45, 12, 345).getTime()
@@ -43,7 +43,7 @@ async function ready(): Promise<void> {
 describe('MovementForm: logging a mood while adding', () => {
   it('saves the entry and a mood with its time, its note and a source', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm onDone={onDone} />)
+    await renderWithChips(<MovementForm onDone={onDone} />, 'checkbox')
 
     check('Leg day')
     typeNote('heavy squats')
@@ -71,7 +71,7 @@ describe('MovementForm: logging a mood while adding', () => {
 
   it('saves no mood when the box stays unticked', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm onDone={onDone} />)
+    await renderWithChips(<MovementForm onDone={onDone} />, 'checkbox')
 
     check('Jogging')
     save()
@@ -83,8 +83,8 @@ describe('MovementForm: logging a mood while adding', () => {
     expect(await db.moodEntries.count()).toBe(0)
   })
 
-  it('cannot be saved with the box ticked and no emotion chosen', () => {
-    renderWithProviders(<MovementForm onDone={() => undefined} />)
+  it('cannot be saved with the box ticked and no emotion chosen', async () => {
+    await renderWithChips(<MovementForm onDone={() => undefined} />, 'checkbox')
 
     check('Jogging')
     check('Also log how I feel')
@@ -101,7 +101,7 @@ describe('MovementForm: logging a mood while adding', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     vi.spyOn(db.moodEntries, 'add').mockRejectedValueOnce(new Error('storage unavailable'))
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm onDone={onDone} />)
+    await renderWithChips(<MovementForm onDone={onDone} />, 'checkbox')
 
     check('Sport')
     check('Also log how I feel')
@@ -136,7 +136,7 @@ describe('MovementForm: editing an entry that has a mood', () => {
   })
 
   it('shows the mood emotions at once and the update box ticked', async () => {
-    renderWithProviders(<MovementForm entry={saved} onDone={() => undefined} />)
+    await renderWithChips(<MovementForm entry={saved} onDone={() => undefined} />, 'checkbox')
 
     expect(await screen.findByRole('checkbox', { name: 'Tired' })).toBeChecked()
     expect(screen.getByRole('slider', { name: 'Tired intensity' })).toHaveValue('7')
@@ -147,7 +147,7 @@ describe('MovementForm: editing an entry that has a mood', () => {
 
   it('copies the new time and note to the mood when the update box is ticked', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<MovementForm entry={saved} onDone={onDone} />, 'checkbox')
     await screen.findByRole('checkbox', { name: 'Tired' })
     await ready()
 
@@ -169,7 +169,7 @@ describe('MovementForm: editing an entry that has a mood', () => {
 
   it('leaves the mood own time and note alone when the update box is unticked', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<MovementForm entry={saved} onDone={onDone} />, 'checkbox')
     await screen.findByRole('checkbox', { name: 'Tired' })
     await ready()
 
@@ -199,7 +199,7 @@ describe('MovementForm: editing an entry that has a mood', () => {
       createdAt: mood.createdAt,
     })
 
-    renderWithProviders(<MovementForm entry={saved} onDone={() => undefined} />)
+    await renderWithChips(<MovementForm entry={saved} onDone={() => undefined} />, 'checkbox')
     await screen.findByRole('checkbox', { name: 'Tired' })
 
     expect(
@@ -212,7 +212,7 @@ describe('MovementForm: editing an entry that has no mood', () => {
   it('offers the box, so a mood can be added afterwards', async () => {
     const plain = await addMovementEntry({ movedAt: MOVED_AT, exercises: ['sport'], note: 'match' })
     const onDone = vi.fn()
-    renderWithProviders(<MovementForm entry={plain} onDone={onDone} />)
+    await renderWithChips(<MovementForm entry={plain} onDone={onDone} />, 'checkbox')
     await ready()
 
     check('Also log how I feel')

@@ -1,14 +1,32 @@
+import { areChoosable } from '@/chips/repository'
+import type { ChipId } from '@/chips/types'
 import { db } from '@/db/db'
 
 import { MoodEntryNotFoundError } from './errors'
 import { parseMoodSource } from './source'
-import type { MoodEntry, MoodEntryChanges, NewMoodEntryInput } from './types'
+import type { EmotionRating, MoodEntry, MoodEntryChanges, NewMoodEntryInput } from './types'
 import {
+  InvalidMoodEntryError,
   isMoodEntry,
   validateMoodEntryChanges,
   validateNewMoodEntry,
   validateRecordedTime,
 } from './validation'
+
+/**
+ * Refuses emotions that may not be saved: each must be an emotion chip, and not archived unless
+ * the entry already uses it. Call it inside the transaction that saves the entry.
+ */
+async function assertEmotionsChoosable(
+  ratings: readonly EmotionRating[],
+  alreadyUsed: readonly ChipId[],
+): Promise<void> {
+  const chosen = ratings.map(({ emotion }) => emotion)
+
+  if (!(await areChoosable('emotion', chosen, alreadyUsed))) {
+    throw new InvalidMoodEntryError('emotions', 'Choose emotions from the list.')
+  }
+}
 
 /**
  * Saves a new mood entry and returns it as stored. The entry is checked first, and nothing is
@@ -19,9 +37,14 @@ export async function addMoodEntry(input: NewMoodEntryInput): Promise<MoodEntry>
   const entry = validateNewMoodEntry(input)
   const createdAt =
     input.createdAt === undefined ? Date.now() : validateRecordedTime(input.createdAt)
-  const id = await db.moodEntries.add({ ...entry, createdAt })
 
-  return { ...entry, id, createdAt }
+  return db.transaction('rw', db.moodEntries, db.chips, async () => {
+    await assertEmotionsChoosable(entry.emotions, [])
+
+    const id = await db.moodEntries.add({ ...entry, createdAt })
+
+    return { ...entry, id, createdAt }
+  })
 }
 
 /**
@@ -33,12 +56,18 @@ export async function addMoodEntry(input: NewMoodEntryInput): Promise<MoodEntry>
 export async function updateMoodEntry(id: number, changes: MoodEntryChanges): Promise<MoodEntry> {
   const { emotions, note, createdAt } = validateMoodEntryChanges(changes)
 
-  return db.transaction('rw', db.moodEntries, async () => {
+  return db.transaction('rw', db.moodEntries, db.chips, async () => {
     const existing = await db.moodEntries.get(id)
 
     if (existing === undefined) {
       throw new MoodEntryNotFoundError()
     }
+
+    // An emotion archived since the entry was saved stays allowed on an entry that holds it.
+    await assertEmotionsChoosable(
+      emotions,
+      isMoodEntry(existing) ? existing.emotions.map((rating) => rating.emotion) : [],
+    )
 
     const source = parseMoodSource(existing.source)
     const updated: MoodEntry = {

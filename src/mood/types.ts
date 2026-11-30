@@ -1,4 +1,5 @@
-import type { Emotion } from './emotions'
+import type { ChipId } from '@/chips/types'
+
 import type { MoodSource } from './source'
 
 /** Lowest and highest rating. Whole numbers from 0 to 10 are quick to give on a phone. */
@@ -18,7 +19,8 @@ export const NOTE_MAX_LENGTH = 500
  * modules, such as the thought record, can reuse it without any data migration.
  */
 export type EmotionRating = {
-  readonly emotion: Emotion
+  /** The id of the emotion chip, such as `calm`. */
+  readonly emotion: ChipId
   /** A whole number from INTENSITY_MIN to INTENSITY_MAX. */
   readonly intensity: number
 }

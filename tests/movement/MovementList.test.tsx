@@ -81,7 +81,7 @@ describe('MovementList', () => {
   it('leaves a damaged row out of the list, and the good ones stay', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     await db.movementEntries.add({ movedAt: MOVED, exercises: ['sport'] })
-    await db.table('movementEntries').add({ movedAt: MOVED, exercises: ['yoga'] })
+    await db.table('movementEntries').add({ movedAt: MOVED, exercises: [] })
 
     renderWithProviders(<MovementList />)
 

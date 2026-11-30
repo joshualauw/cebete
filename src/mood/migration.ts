@@ -1,4 +1,3 @@
-import { isEmotion } from './emotions'
 import { INTENSITY_MAX, INTENSITY_MIN } from './types'
 
 /** The old rating went from 0 to 100, ten times the new 0 to 10 scale. */
@@ -21,7 +20,12 @@ export function convertLegacyEntry(row: unknown): unknown {
   const emotion = 'emotion' in row ? row.emotion : undefined
   const intensity = 'intensity' in row ? row.intensity : undefined
 
-  if (!isEmotion(emotion) || typeof intensity !== 'number' || !Number.isFinite(intensity)) {
+  if (
+    typeof emotion !== 'string' ||
+    emotion.trim() === '' ||
+    typeof intensity !== 'number' ||
+    !Number.isFinite(intensity)
+  ) {
     return row
   }
 

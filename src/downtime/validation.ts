@@ -1,6 +1,5 @@
 import { NOTE_MAX_LENGTH } from '@/mood/types'
 
-import { isActivity } from './activities'
 import { MAX_MINUTES, MIN_MINUTES, type DowntimeEntry, type NewDowntimeEntry } from './types'
 
 export type InvalidDowntimeEntryField = 'entry' | 'doneAt' | 'activity' | 'minutes' | 'note'
@@ -46,7 +45,9 @@ function checkShape(input: unknown): NewDowntimeEntry {
     throw new InvalidDowntimeEntryError('doneAt', 'Choose a valid date and time.')
   }
 
-  if (!isActivity(activity)) {
+  // Whether the activity is a real, offered chip is checked when the entry is saved, since that
+  // needs the stored chips.
+  if (typeof activity !== 'string' || activity.trim() === '') {
     throw new InvalidDowntimeEntryError('activity', 'Choose an activity from the list.')
   }
 
@@ -73,9 +74,9 @@ function checkShape(input: unknown): NewDowntimeEntry {
 
 /**
  * Checks an entry against the rules and returns a clean copy of it, built from the checked
- * fields only. The time cannot be in the future, the activity must come from the list, the
- * minutes are a whole number from 1 to 720, and the note is at most as long as a mood note,
- * with a blank one left out.
+ * fields only. The time cannot be in the future, an activity must be chosen, the minutes are a
+ * whole number from 1 to 720, and the note is at most as long as a mood note, with a blank one
+ * left out.
  */
 export function validateDowntimeEntry(input: unknown): NewDowntimeEntry {
   const entry = checkShape(input)

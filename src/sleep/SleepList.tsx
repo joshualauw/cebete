@@ -1,6 +1,8 @@
 import { Box, Heading, Text } from '@chakra-ui/react'
 import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
 
+import { chipLabel } from '@/chips/choices'
+import { useChips } from '@/chips/useChips'
 import { useLinkedMoods } from '@/routine/useLinkedMoods'
 
 import SleepEntryItem from './SleepEntryItem'
@@ -42,6 +44,9 @@ export default function SleepList({
   const [returnedId, setReturnedId] = useState<number | null>(null)
   const regionRef = useRef<HTMLElement>(null)
   const [pendingJump, setPendingJump] = useState(focusEntryId)
+  const emotionChips = useChips('emotion')
+  const emotionLabelOf =
+    emotionChips.status === 'ready' ? (id: string) => chipLabel(emotionChips.chips, id) : undefined
   const moods = useLinkedMoods('sleep')
   const clearPendingJump = useCallback(() => {
     setPendingJump(undefined)
@@ -131,6 +136,7 @@ export default function SleepList({
                 jumpTarget={entry.id === pendingJump}
                 onJumped={clearPendingJump}
                 mood={moods.get(entry.id)}
+                emotionLabelOf={emotionLabelOf}
               />
             ),
           )}

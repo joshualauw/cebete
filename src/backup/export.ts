@@ -24,7 +24,9 @@ export async function createBackup(): Promise<BackupResult> {
         const valid = rows.filter((row) => table?.isValidRow(row) === true)
 
         tables[name] = valid
-        counts[name] = valid.length
+        if (!table?.uncounted) {
+          counts[name] = valid.length
+        }
         skipped += rows.length - valid.length
       }
     },

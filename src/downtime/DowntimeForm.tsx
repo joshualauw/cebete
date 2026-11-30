@@ -1,6 +1,9 @@
 import { Box, Button, chakra, Flex, Heading, Stack, Text } from '@chakra-ui/react'
 import { type ReactElement, type SubmitEvent, useEffect, useId, useRef, useState } from 'react'
 
+import { offeredChips, withoutMissingChips } from '@/chips/choices'
+import type { ChipId } from '@/chips/types'
+import { useChips } from '@/chips/useChips'
 import { fromDateTimeFieldValue, toDateTimeFieldValue } from '@/mood/format'
 import { NOTE_MAX_LENGTH } from '@/mood/types'
 import { InvalidMoodEntryError } from '@/mood/validation'
@@ -8,7 +11,6 @@ import MoodLogSection from '@/routine/MoodLogSection'
 import { saveWithMood } from '@/routine/moodLink'
 import { useMoodLog } from '@/routine/useMoodLog'
 
-import type { Activity } from './activities'
 import ActivityPicker from './ActivityPicker'
 import { DowntimeEntryNotFoundError } from './errors'
 import { addDowntimeEntry, updateDowntimeEntry } from './repository'
@@ -22,6 +24,11 @@ type DowntimeFormProps = {
   onSaved?: () => void
   /** The entry to change. Without it the form adds a new entry. */
   entry?: DowntimeEntry
+}
+
+/** The moment of saving, read only when the user saves, never while the form is drawn. */
+function currentMoment(): number {
+  return Date.now()
 }
 
 const SAVE_FAILED = 'Your entry could not be saved right now. Please try again.'
@@ -63,7 +70,8 @@ export default function DowntimeForm({ onDone, onSaved, entry }: DowntimeFormPro
   const noteCountId = `${id}-note-count`
   const saveHintId = `${id}-save-hint`
 
-  const [activity, setActivity] = useState<Activity | undefined>(entry?.activity)
+  const activityChips = useChips('activity')
+  const [picked, setPicked] = useState<ChipId | undefined>(entry?.activity)
   const [minutes, setMinutes] = useState(entry ? String(entry.minutes) : '')
   const [note, setNote] = useState(entry?.note ?? '')
   // The field only shows the minute, so a time the user did not change keeps its exact value: the
@@ -78,6 +86,14 @@ export default function DowntimeForm({ onDone, onSaved, entry }: DowntimeFormPro
     tracker: 'downtime',
     ...(entry ? { entry: { id: entry.id, moment: entry.doneAt, note: entry.note } } : {}),
   })
+
+  // A chip deleted meanwhile, in another tab, is dropped from what was chosen, so the form is
+  // never stuck on a chip it can neither show nor take back. The entry's own chip stays.
+  const [activity] = withoutMissingChips(
+    picked === undefined ? [] : [picked],
+    activityChips.status === 'ready' ? activityChips.chips : undefined,
+    entry ? [entry.activity] : [],
+  )
 
   const incomplete = activity === undefined || minutes.trim() === ''
 
@@ -95,7 +111,7 @@ export default function DowntimeForm({ onDone, onSaved, entry }: DowntimeFormPro
     setErrorMessage(null)
 
     try {
-      const untouched = entry?.doneAt ?? Date.now()
+      const untouched = entry?.doneAt ?? currentMoment()
       const changes = {
         doneAt: time === initialTime ? untouched : fromDateTimeFieldValue(time),
         activity,
@@ -158,7 +174,25 @@ export default function DowntimeForm({ onDone, onSaved, entry }: DowntimeFormPro
             {entry ? 'Edit entry' : 'New entry'}
           </Heading>
 
-          <ActivityPicker selected={activity} onSelect={setActivity} disabled={gone} />
+          {activityChips.status === 'error' ? (
+            <Box role="status" bg="bg.error" color="fg.error" borderRadius="lg" p="3">
+              Your activities could not be loaded right now. Please close the app and open it again.
+            </Box>
+          ) : (
+            <ActivityPicker
+              chips={
+                activityChips.status === 'ready'
+                  ? offeredChips(activityChips.chips, [
+                      ...(entry ? [entry.activity] : []),
+                      ...(activity === undefined ? [] : [activity]),
+                    ])
+                  : []
+              }
+              selected={activity}
+              onSelect={setPicked}
+              disabled={gone}
+            />
+          )}
 
           <Box>
             <chakra.label htmlFor={minutesId} display="block" mb="2" fontWeight="semibold">

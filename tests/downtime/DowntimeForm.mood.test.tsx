@@ -7,7 +7,7 @@ import { addDowntimeEntry } from '@/downtime/repository'
 import type { DowntimeEntry } from '@/downtime/types'
 import { addMoodEntry, updateMoodEntry } from '@/mood/repository'
 import { saveWithMood } from '@/routine/moodLink'
-import { renderWithProviders } from '@tests/helpers/render'
+import { renderWithChips, renderWithProviders } from '@tests/helpers/render'
 
 // A moment well in the past, with seconds and milliseconds the date field cannot show.
 const OPENED_AT = new Date(2026, 5, 10, 14, 35, 42, 123).getTime()
@@ -56,7 +56,7 @@ async function ready(): Promise<void> {
 describe('DowntimeForm: logging a mood while adding', () => {
   it('offers the box unticked, below the note, and saves no mood when it stays unticked', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     expect(screen.getByRole('checkbox', { name: 'Also log how I feel' })).not.toBeChecked()
 
@@ -73,7 +73,7 @@ describe('DowntimeForm: logging a mood while adding', () => {
 
   it('saves the entry and a mood with its time, its note and a source, in one go', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     chooseActivity('Gaming')
     typeMinutes('45')
@@ -105,7 +105,7 @@ describe('DowntimeForm: logging a mood while adding', () => {
 
   it('uses the time the user chose for the entry as the mood time', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     chooseActivity('Reading')
     typeMinutes('30')
@@ -124,8 +124,8 @@ describe('DowntimeForm: logging a mood while adding', () => {
     )
   })
 
-  it('cannot be saved with the box ticked and no emotion chosen, and says what to do', () => {
-    renderWithProviders(<DowntimeForm onDone={() => undefined} />)
+  it('cannot be saved with the box ticked and no emotion chosen, and says what to do', async () => {
+    await renderWithChips(<DowntimeForm onDone={() => undefined} />, 'radio')
 
     chooseActivity('Gaming')
     typeMinutes('45')
@@ -141,7 +141,7 @@ describe('DowntimeForm: logging a mood while adding', () => {
 
   it('saves nothing when unticking drops the chosen emotions and the entry is then saved', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     chooseActivity('Gaming')
     typeMinutes('45')
@@ -160,7 +160,7 @@ describe('DowntimeForm: logging a mood while adding', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     vi.spyOn(db.moodEntries, 'add').mockRejectedValueOnce(new Error('storage unavailable'))
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     chooseActivity('Gaming')
     typeMinutes('45')
@@ -187,7 +187,7 @@ describe('DowntimeForm: logging a mood while adding', () => {
 
   it('saves neither when the entry breaks a rule, and explains it', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     chooseActivity('Gaming')
     typeMinutes('0')
@@ -215,7 +215,7 @@ describe('DowntimeForm: editing an entry that has a mood', () => {
   })
 
   it('shows the mood emotions at once, with no box to log one, and the update box ticked', async () => {
-    renderWithProviders(<DowntimeForm entry={saved} onDone={() => undefined} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={() => undefined} />, 'radio')
 
     expect(await screen.findByRole('checkbox', { name: 'Happy' })).toBeChecked()
     expect(screen.getByRole('slider', { name: 'Happy intensity' })).toHaveValue('8')
@@ -235,7 +235,7 @@ describe('DowntimeForm: editing an entry that has a mood', () => {
 
   it('changes the emotions, and copies the new time and note when the update box is ticked', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={onDone} />, 'radio')
     await screen.findByRole('checkbox', { name: 'Happy' })
     await ready()
 
@@ -263,7 +263,7 @@ describe('DowntimeForm: editing an entry that has a mood', () => {
 
   it('leaves the mood own time and note alone when the update box is unticked', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={onDone} />, 'radio')
     await screen.findByRole('checkbox', { name: 'Happy' })
     await ready()
 
@@ -294,7 +294,7 @@ describe('DowntimeForm: editing an entry that has a mood', () => {
       createdAt: mood.createdAt,
     })
 
-    renderWithProviders(<DowntimeForm entry={saved} onDone={() => undefined} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={() => undefined} />, 'radio')
     await screen.findByRole('checkbox', { name: 'Happy' })
 
     expect(
@@ -314,7 +314,7 @@ describe('DowntimeForm: editing an entry that has a mood', () => {
       createdAt: DONE_AT + 60_000,
     })
 
-    renderWithProviders(<DowntimeForm entry={saved} onDone={() => undefined} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={() => undefined} />, 'radio')
     await screen.findByRole('checkbox', { name: 'Happy' })
 
     expect(
@@ -323,7 +323,7 @@ describe('DowntimeForm: editing an entry that has a mood', () => {
   })
 
   it('cannot be saved with every emotion taken away, since the mood stays', async () => {
-    renderWithProviders(<DowntimeForm entry={saved} onDone={() => undefined} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={() => undefined} />, 'radio')
     await screen.findByRole('checkbox', { name: 'Happy' })
     await ready()
 
@@ -335,7 +335,7 @@ describe('DowntimeForm: editing an entry that has a mood', () => {
 
   it('does not bring back a mood that was deleted while the form was open', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={onDone} />, 'radio')
     await screen.findByRole('checkbox', { name: 'Happy' })
     await ready()
     await db.moodEntries.clear()
@@ -361,7 +361,7 @@ describe('DowntimeForm: editing an entry that has no mood', () => {
     })
     await addMoodEntry({ emotions: [{ emotion: 'sad', intensity: 3 }], createdAt: DONE_AT })
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm entry={plain} onDone={onDone} />)
+    await renderWithChips(<DowntimeForm entry={plain} onDone={onDone} />, 'radio')
     await ready()
 
     expect(screen.getByRole('checkbox', { name: 'Also log how I feel' })).not.toBeChecked()

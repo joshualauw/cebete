@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import MoodEntryItem from '@/mood/MoodEntryItem'
 import { deleteMoodEntry } from '@/mood/repository'
 import type { MoodEntry } from '@/mood/types'
+import { defaultLabelOf } from '@tests/helpers/chips'
 import { renderWithProviders } from '@tests/helpers/render'
 
 // Replace the real delete, so the tests can make it fail the way a blocked storage would.
@@ -14,7 +15,9 @@ const deleteFn = vi.mocked(deleteMoodEntry)
 const entry: MoodEntry = { id: 7, emotions: [{ emotion: 'sad', intensity: 4 }], createdAt: 1_000 }
 
 function renderItem(onDeleted: () => void): void {
-  renderWithProviders(<MoodEntryItem entry={entry} onDeleted={onDeleted} />)
+  renderWithProviders(
+    <MoodEntryItem labelOf={defaultLabelOf} entry={entry} onDeleted={onDeleted} />,
+  )
 }
 
 function askToDelete(): void {

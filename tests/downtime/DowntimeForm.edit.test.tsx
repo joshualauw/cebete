@@ -5,7 +5,7 @@ import { db } from '@/db/db'
 import DowntimeForm from '@/downtime/DowntimeForm'
 import { addDowntimeEntry, deleteDowntimeEntry } from '@/downtime/repository'
 import type { DowntimeEntry } from '@/downtime/types'
-import { renderWithProviders } from '@tests/helpers/render'
+import { renderWithChips } from '@tests/helpers/render'
 
 // A time with seconds and milliseconds the date field cannot show.
 const DONE_AT = new Date(2026, 0, 4, 18, 45, 12, 345).getTime()
@@ -34,8 +34,8 @@ async function save(): Promise<void> {
 }
 
 describe('DowntimeForm: editing', () => {
-  it('is titled Edit entry and starts from the saved values', () => {
-    renderWithProviders(<DowntimeForm entry={saved} onDone={() => undefined} />)
+  it('is titled Edit entry and starts from the saved values', async () => {
+    await renderWithChips(<DowntimeForm entry={saved} onDone={() => undefined} />, 'radio')
 
     expect(screen.getByRole('heading', { name: 'Edit entry' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Reading' })).toBeChecked()
@@ -48,7 +48,7 @@ describe('DowntimeForm: editing', () => {
   it('keeps the id and the exact time, to the millisecond, when only the minutes change', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={onDone} />, 'radio')
     fireEvent.change(screen.getByRole('textbox', { name: 'Minutes' }), { target: { value: '55' } })
     await save()
 
@@ -63,7 +63,7 @@ describe('DowntimeForm: editing', () => {
   it('changes the activity', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={onDone} />, 'radio')
     fireEvent.click(screen.getByRole('radio', { name: 'Writing' }))
     await save()
 
@@ -76,7 +76,7 @@ describe('DowntimeForm: editing', () => {
   it('removes the note when it is cleared', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={onDone} />, 'radio')
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), { target: { value: '  ' } })
     await save()
 
@@ -93,7 +93,7 @@ describe('DowntimeForm: editing an entry that was deleted meanwhile', () => {
   it('says so, never recreates it, and offers only Cancel', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<DowntimeForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<DowntimeForm entry={saved} onDone={onDone} />, 'radio')
     await deleteDowntimeEntry(saved.id)
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), {
       target: { value: 'too late' },

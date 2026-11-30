@@ -57,7 +57,7 @@ describe('listMovementEntries', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const good = await addMovementEntry({ movedAt: NOW - HOUR, exercises: ['sport'] })
 
-    await db.table('movementEntries').add({ movedAt: NOW, exercises: ['yoga'] })
+    await db.table('movementEntries').add({ movedAt: NOW, exercises: [] })
 
     expect(await listMovementEntries()).toEqual([good])
     expect(await listMovementEntries()).toEqual([good])

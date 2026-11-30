@@ -5,6 +5,7 @@ import { db } from '@/db/db'
 import MoodEntryItem from '@/mood/MoodEntryItem'
 import { addMoodEntry } from '@/mood/repository'
 import type { MoodEntry } from '@/mood/types'
+import { defaultLabelOf } from '@tests/helpers/chips'
 import { renderWithProviders } from '@tests/helpers/render'
 
 async function renderSavedEntry(onDeleted: () => void = () => undefined): Promise<MoodEntry> {
@@ -12,7 +13,9 @@ async function renderSavedEntry(onDeleted: () => void = () => undefined): Promis
     emotions: [{ emotion: 'anxious', intensity: 7 }],
     note: 'before the meeting',
   })
-  renderWithProviders(<MoodEntryItem entry={entry} onDeleted={onDeleted} />)
+  renderWithProviders(
+    <MoodEntryItem labelOf={defaultLabelOf} entry={entry} onDeleted={onDeleted} />,
+  )
   return entry
 }
 
@@ -49,7 +52,9 @@ describe('MoodEntryItem: what it shows', () => {
       ],
       note: 'mixed feelings',
     })
-    renderWithProviders(<MoodEntryItem entry={entry} onDeleted={() => undefined} />)
+    renderWithProviders(
+      <MoodEntryItem labelOf={defaultLabelOf} entry={entry} onDeleted={() => undefined} />,
+    )
 
     const names = screen.getAllByText(/^(Sad|Anxious|Hopeful)$/).map((node) => node.textContent)
     const ratings = screen.getAllByText(/^\d+\/10$/).map((node) => node.textContent)
@@ -68,7 +73,9 @@ describe('MoodEntryItem: what it shows', () => {
         { emotion: 'hopeful', intensity: 5 },
       ],
     })
-    renderWithProviders(<MoodEntryItem entry={entry} onDeleted={() => undefined} />)
+    renderWithProviders(
+      <MoodEntryItem labelOf={defaultLabelOf} entry={entry} onDeleted={() => undefined} />,
+    )
 
     expect(
       screen.getByRole('button', { name: /^Delete the Sad, Anxious and Hopeful entry from/ }),
@@ -82,7 +89,9 @@ describe('MoodEntryItem: what it shows', () => {
         { emotion: 'tired', intensity: 6 },
       ],
     })
-    renderWithProviders(<MoodEntryItem entry={entry} onDeleted={() => undefined} />)
+    renderWithProviders(
+      <MoodEntryItem labelOf={defaultLabelOf} entry={entry} onDeleted={() => undefined} />,
+    )
 
     expect(
       screen.getByRole('button', { name: /^Delete the Calm and Tired entry from/ }),

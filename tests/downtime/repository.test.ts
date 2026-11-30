@@ -74,7 +74,7 @@ describe('listDowntimeEntries', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const good = await addDowntimeEntry({ doneAt: NOW - HOUR, activity: 'reading', minutes: 15 })
 
-    await db.table('downtimeEntries').add({ doneAt: NOW, activity: 'yoga', minutes: 15 })
+    await db.table('downtimeEntries').add({ doneAt: NOW, activity: 'reading', minutes: 0 })
 
     expect(await listDowntimeEntries()).toEqual([good])
     expect(await listDowntimeEntries()).toEqual([good])

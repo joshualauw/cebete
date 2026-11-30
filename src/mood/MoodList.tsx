@@ -1,6 +1,9 @@
 import { Box, Heading, Text, VisuallyHidden } from '@chakra-ui/react'
 import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
 
+import { chipLabel } from '@/chips/choices'
+import { useChips } from '@/chips/useChips'
+
 import MoodEntryItem from './MoodEntryItem'
 import MoodForm from './MoodForm'
 import { useMoodEntries } from './useMoodEntries'
@@ -32,6 +35,7 @@ export default function MoodList({
   focusEntryId,
 }: MoodListProps): ReactElement | null {
   const state = useMoodEntries()
+  const emotionChips = useChips('emotion')
   const [announcement, setAnnouncement] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [returnedId, setReturnedId] = useState<number | null>(null)
@@ -42,6 +46,7 @@ export default function MoodList({
   }, [])
 
   const entries = state.status === 'ready' ? state.entries : []
+  const chips = emotionChips.status === 'ready' ? emotionChips.chips : []
   // An entry that vanishes while its form is open leaves nothing to edit.
   const activeId = entries.some((entry) => entry.id === editingId) ? editingId : null
   const editing = activeId !== null
@@ -51,11 +56,12 @@ export default function MoodList({
   }, [editing, onEditingChange])
 
   // Show nothing while the first read is under way, so the empty state never flashes by mistake.
-  if (state.status === 'loading') {
+  // The emotion names are part of what an entry shows, so both reads must finish first.
+  if (state.status === 'loading' || emotionChips.status === 'loading') {
     return null
   }
 
-  if (state.status === 'error') {
+  if (state.status === 'error' || emotionChips.status === 'error') {
     return (
       <Box role="status" bg="bg.error" color="fg.error" borderRadius="xl" p="4">
         Your entries could not be loaded right now. Please close the app and open it again.
@@ -105,6 +111,7 @@ export default function MoodList({
               <MoodEntryItem
                 key={entry.id}
                 entry={entry}
+                labelOf={(id) => chipLabel(chips, id)}
                 onDeleted={handleDeleted}
                 onEdit={() => {
                   setAnnouncement('')

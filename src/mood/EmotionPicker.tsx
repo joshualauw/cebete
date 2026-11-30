@@ -1,14 +1,17 @@
 import { chakra, Flex, Text } from '@chakra-ui/react'
 import type { ReactElement } from 'react'
 
-import { type Emotion, emotionLabel, emotions } from './emotions'
+import type { Chip, ChipId } from '@/chips/types'
+
 import { MAX_EMOTIONS } from './types'
 
 type EmotionPickerProps = {
+  /** The emotions on offer, in the list's order. */
+  chips: readonly Chip[]
   /** The emotions chosen so far, in the order they were chosen. */
-  selected: readonly Emotion[]
+  selected: readonly ChipId[]
   /** Called when the user taps an emotion, to choose it or to remove it. */
-  onToggle: (emotion: Emotion) => void
+  onToggle: (emotion: ChipId) => void
   /** Switches every choice off, for example when the entry the form belongs to is gone. */
   disabled?: boolean
 }
@@ -19,6 +22,7 @@ type EmotionPickerProps = {
  * the limit is reached, the emotions not chosen are switched off until one is removed.
  */
 export default function EmotionPicker({
+  chips,
   selected,
   onToggle,
   disabled = false,
@@ -34,21 +38,21 @@ export default function EmotionPicker({
         Choose up to {MAX_EMOTIONS}.
       </Text>
       <Flex wrap="wrap" gap="2">
-        {emotions.map((emotion) => {
-          const chosen = selected.includes(emotion)
+        {chips.map((chip) => {
+          const chosen = selected.includes(chip.id)
 
           return (
-            <chakra.label key={emotion} position="relative" display="inline-flex">
+            <chakra.label key={chip.id} position="relative" display="inline-flex">
               {/* The real checkbox sits invisibly over its chip, so a tap anywhere on the chip hits it. */}
               <chakra.input
                 className="peer"
                 type="checkbox"
                 name="emotion"
-                value={emotion}
+                value={chip.id}
                 checked={chosen}
                 disabled={disabled || (atLimit && !chosen)}
                 onChange={() => {
-                  onToggle(emotion)
+                  onToggle(chip.id)
                 }}
                 position="absolute"
                 inset="0"
@@ -84,7 +88,7 @@ export default function EmotionPicker({
                   outlineOffset: '2px',
                 }}
               >
-                {emotionLabel(emotion)}
+                {chip.label}
               </chakra.span>
             </chakra.label>
           )

@@ -83,7 +83,7 @@ describe('DowntimeList', () => {
   it('leaves a damaged row out of the list, and the good ones stay', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     await db.downtimeEntries.add({ doneAt: DONE, activity: 'gaming', minutes: 30 })
-    await db.table('downtimeEntries').add({ doneAt: DONE, activity: 'yoga', minutes: 30 })
+    await db.table('downtimeEntries').add({ doneAt: DONE, activity: 'gaming', minutes: 0 })
 
     renderWithProviders(<DowntimeList />)
 

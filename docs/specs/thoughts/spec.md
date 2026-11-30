@@ -41,19 +41,20 @@ flowchart TD
 
 ## Data and files
 
-- **Record:** an id, an optional situation, one to three emotion-and-rating pairs (same shape as Mood), an optional "what I did", the thought, a belief 0 to 10, and the time. It lives in the `thoughtRecords` table, listed by time (see [storage](../storage/spec.md)).
+- **Record:** an id, an optional situation, one to three emotion-and-rating pairs (same shape as Mood, each emotion an emotion chip), an optional "what I did", the thought, a belief 0 to 10, and the time. It lives in the `thoughtRecords` table, listed by time (see [storage](../storage/spec.md)).
 - **Optional parts of the same row**, with no extra table or database version:
   - **Challenge:** evidence for and against, the balanced thought, the belief now, the record's emotions re-rated, and the moment this version was saved.
   - **Test:** either planned (how and when, prediction) or done (the same plus what happened, the belief now, and the moment the result was logged), so a half-filled test cannot exist.
   - **Body notes:** a list of notes, each an area from the fixed set and an optional description, stored in the set's order. Saving none removes the part.
 - **Code:** `src/thoughts/` holds the types, validation, reading and writing, live-query hooks, the shared step flow and markers, the capture, challenge, plan and result flows, the body form, the list and card, and the record screen's parts. `src/screens/ThoughtsScreen.tsx` is the list and `src/screens/ThoughtRecordScreen.tsx` the record screen. Tests are in `tests/thoughts/`, `tests/screens/` and `tests/backup/`.
-- **Shared with Mood:** the emotion picker, sliders, and the emotion and time checks stay in `src/mood/` (see [mood-log](../mood-log/spec.md)).
+- **Shared with Mood:** the emotion picker, sliders, the emotion chips and the emotion and time checks stay in `src/mood/` (see [mood-log](../mood-log/spec.md)).
 
 ## Rules and edge cases
 
 - **Limits:** the thought and at least one feeling are required. The balanced thought, the test's how and when, its prediction and its result are required for their parts. Beliefs are whole numbers 0 to 10. Text answers are at most 500 characters after trimming; blank optional answers are left out. A time must be real and not in the future. A broken rule is explained in plain words and nothing is saved.
 - **Dates of a challenge and a test:** they are stamped by the app, never chosen by the user. Every challenge save is dated now, so the latest save wins. A result is dated when first logged, and again when its result or belief changes. Revising only the plan of a logged test keeps the result's date, and a planned test has none. Editing the thought keeps both dates, and deleting the record deletes them.
 - **Undated parts:** a challenge or result saved before dates existed has none and is not backfilled. It shows no date, and anything that needs one falls back to the time of the thought. A date that is present but not a real moment makes that part damaged, like any other bad part.
+- **Emotions are chips:** when a record is saved or edited, each emotion must be an emotion chip that is not archived unless the record already holds it, in its own emotions or in its challenge's (see [chips](../chips/spec.md)); a refused emotion is explained in plain words and nothing is saved. A record shows the current names of its emotions, archived or not, and its feelings step offers the active emotions plus any the record holds or the user has chosen. A record whose emotions were archived can still be challenged.
 - **Challenge feelings follow the record:** they must be exactly the record's own emotions. When the record's feelings are edited, remaining ones keep their challenge rating, new ones start at the record's rating, and removed ones drop theirs.
 - **Failures:** if saving, deleting or removing fails, a calm message appears, the flow stays open and everything typed stays. Buttons are off while saving, so a double tap saves once.
 - **A record that is not there:** an unknown or invalid id, or a row that cannot be read, shows a calm message and a way back. If the record is deleted while its screen or a flow is open, the screen switches to that message and nothing is recreated.
@@ -65,6 +66,7 @@ flowchart TD
 ## Related
 
 - [mood-log](../mood-log/spec.md): the feelings steps reuse its picker, sliders and checks.
+- [chips](../chips/spec.md): the emotion chips a record and its challenge name.
 - [storage](../storage/spec.md): the table that holds the records.
 - [backup](../backup/spec.md): includes the records, with their challenges, tests and body notes.
 - [app-shell](../app-shell/spec.md): the Thoughts section, the record address and the bottom bar.

@@ -5,7 +5,7 @@ import { db } from '@/db/db'
 import MovementForm from '@/movement/MovementForm'
 import { addMovementEntry, deleteMovementEntry } from '@/movement/repository'
 import type { MovementEntry } from '@/movement/types'
-import { renderWithProviders } from '@tests/helpers/render'
+import { renderWithChips } from '@tests/helpers/render'
 
 // A time with seconds and milliseconds the date field cannot show.
 const MOVED_AT = new Date(2026, 0, 4, 18, 45, 12, 345).getTime()
@@ -33,8 +33,8 @@ async function save(): Promise<void> {
 }
 
 describe('MovementForm: editing', () => {
-  it('is titled Edit entry and starts from the saved values', () => {
-    renderWithProviders(<MovementForm entry={saved} onDone={() => undefined} />)
+  it('is titled Edit entry and starts from the saved values', async () => {
+    await renderWithChips(<MovementForm entry={saved} onDone={() => undefined} />, 'checkbox')
 
     expect(screen.getByRole('heading', { name: 'Edit entry' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Leg day' })).toBeChecked()
@@ -46,7 +46,7 @@ describe('MovementForm: editing', () => {
   it('keeps the id and the exact time, to the millisecond, when only the exercises change', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MovementForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<MovementForm entry={saved} onDone={onDone} />, 'checkbox')
     fireEvent.click(screen.getByRole('checkbox', { name: 'Core day' }))
     await save()
 
@@ -61,7 +61,7 @@ describe('MovementForm: editing', () => {
   it('removes the note when it is cleared', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MovementForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<MovementForm entry={saved} onDone={onDone} />, 'checkbox')
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), { target: { value: '  ' } })
     await save()
 
@@ -78,7 +78,7 @@ describe('MovementForm: editing an entry that was deleted meanwhile', () => {
   it('says so, never recreates it, and offers only Cancel', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MovementForm entry={saved} onDone={onDone} />)
+    await renderWithChips(<MovementForm entry={saved} onDone={onDone} />, 'checkbox')
     await deleteMovementEntry(saved.id)
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), {
       target: { value: 'too late' },

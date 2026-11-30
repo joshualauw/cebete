@@ -81,7 +81,7 @@ describe('MoodScreen: adding an entry', () => {
     await screen.findByText('Calm')
 
     openForm()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Happy' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Happy' }))
     fireEvent.change(screen.getByRole('slider', { name: 'Happy intensity' }), {
       target: { value: '8' },
     })
@@ -108,9 +108,9 @@ describe('MoodScreen: adding an entry', () => {
     await screen.findByText(/no entries yet/i)
 
     openForm()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Anxious' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Hopeful' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sad' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Anxious' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Hopeful' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Sad' }))
     fireEvent.change(screen.getByRole('slider', { name: 'Anxious intensity' }), {
       target: { value: '7' },
     })
@@ -140,10 +140,10 @@ describe('MoodScreen: adding an entry', () => {
 
     openForm()
     for (const label of ['Calm', 'Happy', 'Sad', 'Tired']) {
-      fireEvent.click(screen.getByRole('checkbox', { name: label }))
+      fireEvent.click(await screen.findByRole('checkbox', { name: label }))
     }
 
-    expect(screen.getByRole('checkbox', { name: 'Tired' })).toBeDisabled()
+    expect(await screen.findByRole('checkbox', { name: 'Tired' })).toBeDisabled()
     expect(screen.getAllByRole('slider')).toHaveLength(3)
   })
 
@@ -152,7 +152,7 @@ describe('MoodScreen: adding an entry', () => {
     await screen.findByText(/no entries yet/i)
 
     openForm()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Calm' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Calm' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await screen.findByText('Calm', { selector: 'p' })
@@ -165,7 +165,7 @@ describe('MoodScreen: adding an entry', () => {
     await screen.findByText(/no entries yet/i)
 
     openForm()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Grateful' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Grateful' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Grateful', { selector: 'p' })).toBeInTheDocument()
@@ -177,7 +177,7 @@ describe('MoodScreen: adding an entry', () => {
     await screen.findByText(/no entries yet/i)
 
     openForm()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sad' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Sad' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('heading', { name: 'New entry' })).not.toBeInTheDocument()
@@ -191,11 +191,11 @@ describe('MoodScreen: adding an entry', () => {
     await screen.findByText(/no entries yet/i)
 
     openForm()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sad' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Sad' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     openForm()
 
-    expect(screen.getByRole('checkbox', { name: 'Sad' })).not.toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Sad' })).not.toBeChecked()
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
 })

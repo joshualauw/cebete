@@ -1,4 +1,4 @@
-import type { Activity } from './activities'
+import type { ChipId } from '@/chips/types'
 
 /** The fewest minutes an entry can hold. */
 export const MIN_MINUTES = 1
@@ -10,7 +10,8 @@ export const MAX_MINUTES = 720
 export type NewDowntimeEntry = {
   /** When the user did it, in milliseconds since 1970. It cannot be in the future. */
   readonly doneAt: number
-  readonly activity: Activity
+  /** The activity chosen from the activity chips. */
+  readonly activity: ChipId
   /** A whole number of minutes, from MIN_MINUTES to MAX_MINUTES. */
   readonly minutes: number
   readonly note?: string

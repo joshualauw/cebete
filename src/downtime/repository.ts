@@ -1,21 +1,30 @@
+import { areChoosable } from '@/chips/repository'
 import { db } from '@/db/db'
 
 import { DowntimeEntryNotFoundError } from './errors'
 import type { DowntimeEntry, NewDowntimeEntry } from './types'
-import { isDowntimeEntry, validateDowntimeEntry } from './validation'
+import { InvalidDowntimeEntryError, isDowntimeEntry, validateDowntimeEntry } from './validation'
 
 /** Saves a new downtime entry and returns it as stored. Nothing is saved if it breaks a rule. */
 export async function addDowntimeEntry(input: NewDowntimeEntry): Promise<DowntimeEntry> {
   const entry = validateDowntimeEntry(input)
-  const id = await db.downtimeEntries.add(entry)
 
-  return { ...entry, id }
+  return db.transaction('rw', db.downtimeEntries, db.chips, async () => {
+    if (!(await areChoosable('activity', [entry.activity], []))) {
+      throw new InvalidDowntimeEntryError('activity', 'Choose an activity from the list.')
+    }
+
+    const id = await db.downtimeEntries.add(entry)
+
+    return { ...entry, id }
+  })
 }
 
 /**
  * Replaces a saved entry with an edited one, keeping its id. The edit is checked first, and
  * nothing is saved if it breaks a rule. An entry that is gone is never recreated. A note that
- * was cleared is removed from the stored entry.
+ * was cleared is removed from the stored entry. An activity that has since been archived stays
+ * allowed on an entry that already uses it.
  */
 export async function updateDowntimeEntry(
   id: number,
@@ -23,9 +32,17 @@ export async function updateDowntimeEntry(
 ): Promise<DowntimeEntry> {
   const entry = validateDowntimeEntry(input)
 
-  return db.transaction('rw', db.downtimeEntries, async () => {
-    if ((await db.downtimeEntries.get(id)) === undefined) {
+  return db.transaction('rw', db.downtimeEntries, db.chips, async () => {
+    const existing: unknown = await db.downtimeEntries.get(id)
+
+    if (existing === undefined) {
       throw new DowntimeEntryNotFoundError()
+    }
+
+    const alreadyUsed = isDowntimeEntry(existing) ? [existing.activity] : []
+
+    if (!(await areChoosable('activity', [entry.activity], alreadyUsed))) {
+      throw new InvalidDowntimeEntryError('activity', 'Choose an activity from the list.')
     }
 
     const updated: DowntimeEntry = { ...entry, id }

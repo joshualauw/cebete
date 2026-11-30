@@ -1,6 +1,8 @@
 import { Box, Heading, Text } from '@chakra-ui/react'
 import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
 
+import { chipLabel } from '@/chips/choices'
+import { useChips } from '@/chips/useChips'
 import { useLinkedMoods } from '@/routine/useLinkedMoods'
 
 import MovementEntryItem from './MovementEntryItem'
@@ -37,17 +39,22 @@ export default function MovementList({
   focusEntryId,
 }: MovementListProps): ReactElement | null {
   const state = useMovementEntries()
+  const exerciseChips = useChips('exercise')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [askingId, setAskingId] = useState<number | null>(null)
   const [returnedId, setReturnedId] = useState<number | null>(null)
   const regionRef = useRef<HTMLElement>(null)
   const [pendingJump, setPendingJump] = useState(focusEntryId)
+  const emotionChips = useChips('emotion')
+  const emotionLabelOf =
+    emotionChips.status === 'ready' ? (id: string) => chipLabel(emotionChips.chips, id) : undefined
   const moods = useLinkedMoods('movement')
   const clearPendingJump = useCallback(() => {
     setPendingJump(undefined)
   }, [])
 
   const entries = state.status === 'ready' ? state.entries : []
+  const chips = exerciseChips.status === 'ready' ? exerciseChips.chips : []
   // An entry that vanishes while its form or question is open leaves nothing to edit or delete.
   const activeEditingId = entries.some((entry) => entry.id === editingId) ? editingId : null
   const activeAskingId = entries.some((entry) => entry.id === askingId) ? askingId : null
@@ -58,11 +65,12 @@ export default function MovementList({
   }, [busy, onBusyChange])
 
   // Show nothing while the first read is under way, so the empty state never flashes by mistake.
-  if (state.status === 'loading') {
+  // The exercise names are part of what an entry shows, so both reads must finish first.
+  if (state.status === 'loading' || exerciseChips.status === 'loading') {
     return null
   }
 
-  if (state.status === 'error') {
+  if (state.status === 'error' || exerciseChips.status === 'error') {
     return (
       <Box role="status" bg="bg.error" color="fg.error" borderRadius="xl" p="4">
         Your movement entries could not be loaded right now. Please close the app and open it again.
@@ -112,6 +120,7 @@ export default function MovementList({
               <MovementEntryItem
                 key={entry.id}
                 entry={entry}
+                labelOf={(id) => chipLabel(chips, id)}
                 onEdit={() => {
                   onAnnounce?.('')
                   setReturnedId(null)
@@ -131,6 +140,7 @@ export default function MovementList({
                 jumpTarget={entry.id === pendingJump}
                 onJumped={clearPendingJump}
                 mood={moods.get(entry.id)}
+                emotionLabelOf={emotionLabelOf}
               />
             ),
           )}

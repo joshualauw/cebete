@@ -1,9 +1,11 @@
 import { Stack } from '@chakra-ui/react'
 import { type ReactElement, useState } from 'react'
 
-import EmotionPicker from '@/mood/EmotionPicker'
+import { chipLabel, withoutMissingRatings } from '@/chips/choices'
+import type { ChipId } from '@/chips/types'
+import { useChips } from '@/chips/useChips'
+import EmotionChoice from '@/mood/EmotionChoice'
 import EmotionRatings from '@/mood/EmotionRatings'
-import type { Emotion } from '@/mood/emotions'
 import { fromDateTimeFieldValue, toDateTimeFieldValue } from '@/mood/format'
 import { type EmotionRating, INTENSITY_DEFAULT, MAX_EMOTIONS } from '@/mood/types'
 
@@ -42,7 +44,8 @@ export default function ThoughtRecordFlow({
     time: toDateTimeFieldValue(record?.createdAt ?? Date.now()),
   }))
   const [situation, setSituation] = useState(start.situation)
-  const [ratings, setRatings] = useState<readonly EmotionRating[]>(start.ratings)
+  const emotionChips = useChips('emotion')
+  const [picked, setPicked] = useState<readonly EmotionRating[]>(start.ratings)
   const [action, setAction] = useState(start.action)
   const [thought, setThought] = useState(start.thought)
   const [belief, setBelief] = useState(start.belief)
@@ -50,6 +53,12 @@ export default function ThoughtRecordFlow({
   const [gone, setGone] = useState(false)
   const [saving, setSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  // An emotion deleted meanwhile, in another tab, is dropped from what was chosen, so the flow is
+  // never stuck on a chip it can neither show nor take back. The record's own emotions stay.
+  const knownChips = emotionChips.status === 'ready' ? emotionChips.chips : undefined
+  const own = record?.emotions.map((rating) => rating.emotion) ?? []
+  const ratings = withoutMissingRatings(picked, knownChips, own)
 
   const changed =
     situation !== start.situation ||
@@ -59,8 +68,10 @@ export default function ThoughtRecordFlow({
     belief !== start.belief ||
     time !== start.time
 
-  function toggleEmotion(emotion: Emotion): void {
-    setRatings((existing) => {
+  function toggleEmotion(emotion: ChipId): void {
+    setPicked((current) => {
+      const existing = withoutMissingRatings(current, knownChips, own)
+
       if (existing.some((rating) => rating.emotion === emotion)) {
         return existing.filter((rating) => rating.emotion !== emotion)
       }
@@ -73,9 +84,11 @@ export default function ThoughtRecordFlow({
     })
   }
 
-  function rate(emotion: Emotion, intensity: number): void {
-    setRatings((existing) =>
-      existing.map((rating) => (rating.emotion === emotion ? { ...rating, intensity } : rating)),
+  function rate(emotion: ChipId, intensity: number): void {
+    setPicked((current) =>
+      withoutMissingRatings(current, knownChips, own).map((rating) =>
+        rating.emotion === emotion ? { ...rating, intensity } : rating,
+      ),
     )
   }
 
@@ -134,11 +147,17 @@ export default function ThoughtRecordFlow({
       needs: ratings.length === 0 ? NEED_FEELINGS : null,
       content: (
         <Stack gap="6">
-          <EmotionPicker
+          <EmotionChoice
+            chips={emotionChips}
             selected={ratings.map(({ emotion }) => emotion)}
+            own={own}
             onToggle={toggleEmotion}
           />
-          <EmotionRatings ratings={ratings} onChange={rate} />
+          <EmotionRatings
+            ratings={ratings}
+            labelOf={knownChips ? (emotion) => chipLabel(knownChips, emotion) : undefined}
+            onChange={rate}
+          />
         </Stack>
       ),
     },

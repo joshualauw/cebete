@@ -2,9 +2,9 @@ import { Box, Button, chakra, Flex, Stack, Text, VisuallyHidden } from '@chakra-
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { LuPencil, LuTrash2 } from 'react-icons/lu'
 
+import type { ChipId } from '@/chips/types'
 import { landedScrollMarginBottom, landedStyle, useJumpFocus } from '@/navigation/useJumpFocus'
 
-import { emotionLabel } from './emotions'
 import { formatEntryTime, joinEmotionLabels } from './format'
 import MoodSourceLine from './MoodSourceLine'
 import { deleteMoodEntry } from './repository'
@@ -12,6 +12,8 @@ import { INTENSITY_MAX, type MoodEntry } from './types'
 
 type MoodEntryItemProps = {
   entry: MoodEntry
+  /** The label of an emotion by its id. */
+  labelOf: (id: ChipId) => string
   /** Called after the entry has been deleted. */
   onDeleted: () => void
   /** Called when the user chooses Edit. Without it the entry has no Edit action. */
@@ -31,6 +33,7 @@ const DELETE_FAILED = 'This entry could not be deleted right now. Please try aga
 /** One mood entry: each emotion with its rating, the note if any, and when it was recorded. */
 export default function MoodEntryItem({
   entry,
+  labelOf,
   onDeleted,
   onEdit,
   editDisabled = false,
@@ -47,7 +50,7 @@ export default function MoodEntryItem({
   const cardRef = useRef<HTMLLIElement>(null)
   const wasConfirming = useRef(false)
 
-  const labels = joinEmotionLabels(entry.emotions)
+  const labels = joinEmotionLabels(entry.emotions, labelOf)
   const time = formatEntryTime(entry.createdAt)
 
   // Coming back from the edit form, put focus on the Edit action so the user keeps their place.
@@ -103,7 +106,7 @@ export default function MoodEntryItem({
         {entry.emotions.map(({ emotion, intensity }) => (
           <Flex key={emotion} justify="space-between" align="baseline" gap="3">
             <Text fontSize="lg" fontWeight="semibold" color="colorPalette.fg">
-              {emotionLabel(emotion)}
+              {labelOf(emotion)}
             </Text>
             <Text fontSize="sm" color="fg.muted">
               <VisuallyHidden>Intensity </VisuallyHidden>

@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { db } from '@/db/db'
 import { describeSource, sourceLabel } from '@/routine/sources'
+import { resetChips } from '@tests/helpers/chips'
 
 const HOUR = 60 * 60 * 1000
 const WOKE = new Date(2026, 5, 10, 6, 30).getTime()
@@ -66,7 +67,7 @@ describe('describeSource', () => {
 
   it.each([
     ['sleep', () => db.table('sleepEntries').add({ bedTime: 5, wakeTime: 2 })],
-    ['movement', () => db.table('movementEntries').add({ movedAt: 5, exercises: ['yoga'] })],
+    ['movement', () => db.table('movementEntries').add({ movedAt: 5, exercises: [] })],
     [
       'downtime',
       () => db.table('downtimeEntries').add({ doneAt: 5, activity: 'gaming', minutes: 0 }),
@@ -80,4 +81,31 @@ describe('describeSource', () => {
       expect(await db.table(`${tracker}Entries`).count()).toBe(1)
     },
   )
+})
+
+describe('describeSource: chips', () => {
+  afterEach(async () => {
+    await resetChips()
+  })
+
+  it('uses the current label of a renamed exercise', async () => {
+    const id = await db.movementEntries.add({ movedAt: WOKE, exercises: ['legDay', 'coreDay'] })
+    await db.chips.update('legDay', { label: 'Squat day' })
+
+    expect(await describeSource({ tracker: 'movement', id })).toBe('Squat day and Core day')
+  })
+
+  it('uses the current label of a renamed activity', async () => {
+    const id = await db.downtimeEntries.add({ doneAt: WOKE, activity: 'gaming', minutes: 45 })
+    await db.chips.update('gaming', { label: 'Video games' })
+
+    expect(await describeSource({ tracker: 'downtime', id })).toBe('Video games, 45 min')
+  })
+
+  it('still describes an entry whose chip was hidden', async () => {
+    const id = await db.movementEntries.add({ movedAt: WOKE, exercises: ['sport'] })
+    await db.chips.update('sport', { hidden: true })
+
+    expect(await describeSource({ tracker: 'movement', id })).toBe('Sport')
+  })
 })

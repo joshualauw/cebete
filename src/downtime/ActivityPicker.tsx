@@ -1,13 +1,15 @@
 import { chakra, Flex } from '@chakra-ui/react'
 import { type ReactElement, useId } from 'react'
 
-import { type Activity, activities, activityLabel } from './activities'
+import type { Chip, ChipId } from '@/chips/types'
 
 type ActivityPickerProps = {
+  /** The activities on offer, in the list's order. */
+  chips: readonly Chip[]
   /** The activity chosen so far, if any. */
-  selected: Activity | undefined
+  selected: ChipId | undefined
   /** Called when the user taps an activity. */
-  onSelect: (activity: Activity) => void
+  onSelect: (activity: ChipId) => void
   /** Switches every choice off, for example when the entry being edited is gone. */
   disabled?: boolean
 }
@@ -18,6 +20,7 @@ type ActivityPickerProps = {
  * until the user chooses.
  */
 export default function ActivityPicker({
+  chips,
   selected,
   onSelect,
   disabled = false,
@@ -30,18 +33,18 @@ export default function ActivityPicker({
         What did you do?
       </chakra.legend>
       <Flex wrap="wrap" gap="2">
-        {activities.map((activity) => (
-          <chakra.label key={activity} position="relative" display="inline-flex">
+        {chips.map((chip) => (
+          <chakra.label key={chip.id} position="relative" display="inline-flex">
             {/* The real radio button sits invisibly over its chip, so a tap anywhere on it hits it. */}
             <chakra.input
               className="peer"
               type="radio"
               name={name}
-              value={activity}
-              checked={selected === activity}
+              value={chip.id}
+              checked={selected === chip.id}
               disabled={disabled}
               onChange={() => {
-                onSelect(activity)
+                onSelect(chip.id)
               }}
               position="absolute"
               inset="0"
@@ -77,7 +80,7 @@ export default function ActivityPicker({
                 outlineOffset: '2px',
               }}
             >
-              {activityLabel(activity)}
+              {chip.label}
             </chakra.span>
           </chakra.label>
         ))}

@@ -21,8 +21,8 @@ beforeEach(async () => {
   await db.downtimeEntries.clear()
 })
 
-function choose(label: string): void {
-  fireEvent.click(screen.getByRole('radio', { name: label }))
+async function choose(label: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('radio', { name: label }))
 }
 
 function firstDeleteButton(): HTMLElement {
@@ -51,7 +51,7 @@ describe('DowntimeScreen: adding', () => {
 
     expect(screen.queryByRole('button', { name: 'Add entry' })).not.toBeInTheDocument()
 
-    choose('Writing')
+    await choose('Writing')
     fireEvent.change(screen.getByRole('textbox', { name: 'Minutes' }), {
       target: { value: '25' },
     })
@@ -83,7 +83,7 @@ describe('DowntimeScreen: adding', () => {
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 
-    choose('Meditation')
+    await choose('Meditation')
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 
@@ -98,7 +98,7 @@ describe('DowntimeScreen: adding', () => {
     const first = renderWithProviders(<DowntimeScreen />)
     await screen.findByText(/no downtime entries yet/i)
     fireEvent.click(screen.getByRole('button', { name: 'Add entry' }))
-    choose('Gaming')
+    await choose('Gaming')
     fireEvent.change(screen.getByRole('textbox', { name: 'Minutes' }), {
       target: { value: '30' },
     })
@@ -131,7 +131,7 @@ describe('DowntimeScreen: editing and deleting', () => {
     fireEvent.click(edit)
 
     expect(screen.getByRole('heading', { name: 'Edit entry' })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Reading' })).toBeChecked()
+    expect(await screen.findByRole('radio', { name: 'Reading' })).toBeChecked()
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Minutes' }), {
       target: { value: '90' },

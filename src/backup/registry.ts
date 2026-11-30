@@ -1,3 +1,5 @@
+import { defaultChips } from '@/chips/defaults'
+import { isChip } from '@/chips/validation'
 import { isCopingItem } from '@/coping/validation'
 import { isDowntimeEntry } from '@/downtime/validation'
 import { convertLegacyEntry } from '@/mood/migration'
@@ -16,6 +18,11 @@ export type BackupTable = {
   readonly upgrade: (rows: readonly unknown[], fromVersion: number) => readonly unknown[]
   /** Whether a row is a complete, valid row in the current layout. */
   readonly isValidRow: (row: unknown) => boolean
+  /**
+   * True for a table the user does not think of as entries. Its rows are saved and restored, but
+   * left out of the counts in messages such as "3 mood entries".
+   */
+  readonly uncounted?: boolean
 }
 
 /**
@@ -66,5 +73,26 @@ export const backupTables: Readonly<Record<string, BackupTable>> = {
     label: { one: 'downtime entry', other: 'downtime entries' },
     upgrade: (rows) => rows,
     isValidRow: isDowntimeEntry,
+  },
+  chips: {
+    since: 9,
+    label: { one: 'chip', other: 'chips' },
+    // A backup made before chips existed holds none, so it restores with the default lists. One
+    // made before emotions became chips holds the other lists, and gets the default emotions added.
+    upgrade: (rows, fromVersion) => {
+      if (fromVersion < 9) {
+        return defaultChips()
+      }
+
+      if (fromVersion < 10) {
+        const held = new Set(rows.flatMap((row) => (isChip(row) ? [row.id] : [])))
+
+        return [...rows, ...defaultChips(['emotion']).filter((chip) => !held.has(chip.id))]
+      }
+
+      return rows
+    },
+    isValidRow: isChip,
+    uncounted: true,
   },
 }

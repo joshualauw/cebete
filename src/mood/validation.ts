@@ -1,4 +1,3 @@
-import { isEmotion } from './emotions'
 import { parseMoodSource } from './source'
 import {
   type EmotionRating,
@@ -32,7 +31,9 @@ function validateRating(input: unknown): EmotionRating {
   const emotion = 'emotion' in input ? input.emotion : undefined
   const intensity = 'intensity' in input ? input.intensity : undefined
 
-  if (!isEmotion(emotion)) {
+  // Whether the emotion is a real, offered chip is checked when the entry is saved, since that
+  // needs the stored chips.
+  if (typeof emotion !== 'string' || emotion.trim() === '') {
     throw new InvalidMoodEntryError('emotions', 'Choose emotions from the list.')
   }
 

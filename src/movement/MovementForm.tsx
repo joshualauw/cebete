@@ -1,6 +1,9 @@
 import { Box, Button, chakra, Flex, Heading, Stack, Text } from '@chakra-ui/react'
 import { type ReactElement, type SubmitEvent, useEffect, useId, useRef, useState } from 'react'
 
+import { offeredChips, withoutMissingChips } from '@/chips/choices'
+import type { ChipId } from '@/chips/types'
+import { useChips } from '@/chips/useChips'
 import { fromDateTimeFieldValue, toDateTimeFieldValue } from '@/mood/format'
 import { NOTE_MAX_LENGTH } from '@/mood/types'
 import { InvalidMoodEntryError } from '@/mood/validation'
@@ -9,7 +12,6 @@ import { saveWithMood } from '@/routine/moodLink'
 import { useMoodLog } from '@/routine/useMoodLog'
 
 import { MovementEntryNotFoundError } from './errors'
-import type { Exercise } from './exercises'
 import ExercisePicker from './ExercisePicker'
 import { addMovementEntry, updateMovementEntry } from './repository'
 import { MAX_EXERCISES, type MovementEntry } from './types'
@@ -22,6 +24,11 @@ type MovementFormProps = {
   onSaved?: () => void
   /** The entry to change. Without it the form adds a new entry. */
   entry?: MovementEntry
+}
+
+/** The moment of saving, read only when the user saves, never while the form is drawn. */
+function currentMoment(): number {
+  return Date.now()
 }
 
 const SAVE_FAILED = 'Your entry could not be saved right now. Please try again.'
@@ -52,7 +59,8 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
   const noteCountId = `${id}-note-count`
   const saveHintId = `${id}-save-hint`
 
-  const [chosen, setChosen] = useState<readonly Exercise[]>(entry?.exercises ?? [])
+  const exerciseChips = useChips('exercise')
+  const [picked, setPicked] = useState<readonly ChipId[]>(entry?.exercises ?? [])
   const [note, setNote] = useState(entry?.note ?? '')
   // The field only shows the minute, so a time the user did not change keeps its exact value: the
   // saved one when editing, and for a new entry the moment of saving, as in the mood log.
@@ -67,6 +75,10 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
     ...(entry ? { entry: { id: entry.id, moment: entry.movedAt, note: entry.note } } : {}),
   })
 
+  // A chip deleted meanwhile, in another tab, is dropped from what was chosen, so the form is
+  // never stuck on a chip it can neither show nor take back. The entry's own chips stay.
+  const knownChips = exerciseChips.status === 'ready' ? exerciseChips.chips : undefined
+  const chosen = withoutMissingChips(picked, knownChips, entry?.exercises ?? [])
   const noneChosen = chosen.length === 0
 
   // Move focus into the form when it opens, so keyboard and screen reader users land in it.
@@ -75,13 +87,15 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
   }, [])
 
   /** Choose an exercise, or remove it if it is already chosen. */
-  function toggleExercise(exercise: Exercise): void {
-    setChosen((current) => {
-      if (current.includes(exercise)) {
-        return current.filter((other) => other !== exercise)
+  function toggleExercise(exercise: ChipId): void {
+    setPicked((current) => {
+      const kept = withoutMissingChips(current, knownChips, entry?.exercises ?? [])
+
+      if (kept.includes(exercise)) {
+        return kept.filter((other) => other !== exercise)
       }
 
-      return current.length >= MAX_EXERCISES ? current : [...current, exercise]
+      return kept.length >= MAX_EXERCISES ? kept : [...kept, exercise]
     })
   }
 
@@ -94,7 +108,7 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
     setErrorMessage(null)
 
     try {
-      const untouched = entry?.movedAt ?? Date.now()
+      const untouched = entry?.movedAt ?? currentMoment()
       const changes = {
         movedAt: time === initialTime ? untouched : fromDateTimeFieldValue(time),
         exercises: chosen,
@@ -156,7 +170,22 @@ export default function MovementForm({ onDone, onSaved, entry }: MovementFormPro
             {entry ? 'Edit entry' : 'New entry'}
           </Heading>
 
-          <ExercisePicker selected={chosen} onToggle={toggleExercise} disabled={gone} />
+          {exerciseChips.status === 'error' ? (
+            <Box role="status" bg="bg.error" color="fg.error" borderRadius="lg" p="3">
+              Your exercises could not be loaded right now. Please close the app and open it again.
+            </Box>
+          ) : (
+            <ExercisePicker
+              chips={
+                exerciseChips.status === 'ready'
+                  ? offeredChips(exerciseChips.chips, [...(entry?.exercises ?? []), ...chosen])
+                  : []
+              }
+              selected={chosen}
+              onToggle={toggleExercise}
+              disabled={gone}
+            />
+          )}
 
           <Box>
             <chakra.label htmlFor={timeId} display="block" mb="2" fontWeight="semibold">

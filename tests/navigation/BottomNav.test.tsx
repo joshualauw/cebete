@@ -50,6 +50,7 @@ describe('BottomNav', () => {
     ['/routine', 'Routine'],
     ['/routine/sleep', 'Routine'],
     ['/settings', 'Settings'],
+    ['/settings/chips', 'Settings'],
   ])('marks only the current section as current at %s', (route, section) => {
     renderWithProviders(<BottomNav />, route)
 

@@ -56,8 +56,8 @@ function flowRegion(): HTMLElement {
   return screen.getByRole('region', { name: 'Challenge this thought' })
 }
 
-function row(label: string): HTMLElement {
-  const element = within(challengePart()).getByText(label).parentElement
+async function row(label: string): Promise<HTMLElement> {
+  const element = (await within(challengePart()).findByText(label)).parentElement
 
   if (element === null) {
     throw new Error(`The row for ${label} has no parent`)
@@ -93,9 +93,9 @@ describe('a saved challenge', () => {
     expect(part.getByText('I stumbled once')).toBeInTheDocument()
     expect(part.getByText('I prepared well')).toBeInTheDocument()
     expect(part.getByText('I can cope')).toBeInTheDocument()
-    expect(row('Belief in the thought')).toHaveTextContent('9 → 4')
-    expect(row('Anxious')).toHaveTextContent('8 → 3')
-    expect(row('Sad')).toHaveTextContent('5 → 2')
+    expect(await row('Belief in the thought')).toHaveTextContent('9 → 4')
+    expect(await row('Anxious')).toHaveTextContent('8 → 3')
+    expect(await row('Sad')).toHaveTextContent('5 → 2')
     expect(part.queryByRole('textbox')).not.toBeInTheDocument()
     expect(part.queryByRole('slider')).not.toBeInTheDocument()
     expect(part.queryByRole('checkbox')).not.toBeInTheDocument()
@@ -153,8 +153,8 @@ describe('revising a challenge', () => {
 
     step(5)
 
-    expect(screen.getByLabelText('Anxious intensity')).toHaveValue('3')
-    expect(screen.getByLabelText('Sad intensity')).toHaveValue('2')
+    expect(await screen.findByLabelText('Anxious intensity')).toHaveValue('3')
+    expect(await screen.findByLabelText('Sad intensity')).toHaveValue('2')
   })
 
   it('shows the thought as one line, and the record as it was captured, not the saved challenge', async () => {
@@ -162,8 +162,10 @@ describe('revising a challenge', () => {
 
     expect(within(flowRegion()).getByText('I will fail')).toBeInTheDocument()
     expect(within(thoughtPart()).getByText('Team meeting')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(thoughtPart().textContent).toContain('8/10')
+    })
     expect(thoughtPart().textContent).toContain('9/10')
-    expect(thoughtPart().textContent).toContain('8/10')
     expect(thoughtPart().textContent).not.toContain('4/10')
   })
 
@@ -180,7 +182,7 @@ describe('revising a challenge', () => {
     expect(
       await within(challengePart()).findByText('a better balanced thought'),
     ).toBeInTheDocument()
-    expect(row('Belief in the thought')).toHaveTextContent('9 → 1')
+    expect(await row('Belief in the thought')).toHaveTextContent('9 → 1')
     expect(within(challengePart()).queryByText('I can cope')).not.toBeInTheDocument()
     expect(screen.getByText('Challenge saved.')).toBeInTheDocument()
     await waitFor(() => {
@@ -244,11 +246,11 @@ describe('revising a challenge', () => {
 })
 
 describe('editing the feelings of a challenged record', () => {
-  async function editFeelings(change: () => void): Promise<void> {
+  async function editFeelings(change: () => Promise<void>): Promise<void> {
     await openRecordScreen(firstId)
     fireEvent.click(within(thoughtPart()).getByRole('button', { name: 'Edit' }))
     step(2)
-    change()
+    await change()
     step(6)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
@@ -271,15 +273,15 @@ describe('editing the feelings of a challenged record', () => {
   })
 
   it('keeps the challenge rating of a feeling that remains, and shows a new one at its own rating', async () => {
-    await editFeelings(() => {
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Sad' }))
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Tired' }))
+    await editFeelings(async () => {
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'Sad' }))
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'Tired' }))
     })
 
-    await waitFor(() => {
-      expect(row('Tired')).toHaveTextContent('5 → 5')
+    await waitFor(async () => {
+      expect(await row('Tired')).toHaveTextContent('5 → 5')
     })
-    expect(row('Anxious')).toHaveTextContent('8 → 3')
+    expect(await row('Anxious')).toHaveTextContent('8 → 3')
     expect(within(challengePart()).queryByText('Sad')).not.toBeInTheDocument()
     expect((await db.thoughtRecords.get(firstId))?.challenge?.emotions).toEqual([
       { emotion: 'anxious', intensity: 3 },
@@ -288,13 +290,13 @@ describe('editing the feelings of a challenged record', () => {
   })
 
   it('never shows a rating for a feeling the record no longer has', async () => {
-    await editFeelings(() => {
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Anxious' }))
+    await editFeelings(async () => {
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'Anxious' }))
     })
 
     await waitFor(() => {
       expect(within(challengePart()).queryByText('Anxious')).not.toBeInTheDocument()
     })
-    expect(row('Sad')).toHaveTextContent('5 → 2')
+    expect(await row('Sad')).toHaveTextContent('5 → 2')
   })
 })

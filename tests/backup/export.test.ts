@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { createBackup, serializeBackup } from '@/backup/export'
 import { parseBackup } from '@/backup/parse'
+import { defaultChips } from '@/chips/defaults'
 import { db, SCHEMA_VERSION } from '@/db/db'
 import { addMoodEntry } from '@/mood/repository'
 import { oneEmotion } from '@tests/helpers/mood'
@@ -25,7 +26,10 @@ describe('createBackup', () => {
       sleepEntries: [],
       movementEntries: [],
       downtimeEntries: [],
+      chips: expect.arrayContaining([...defaultChips()]) as unknown,
     })
+    expect(file.tables.chips).toHaveLength(defaultChips().length)
+    // The chips travel in the file, but are not entries, so they are not counted.
     expect(counts).toEqual({
       moodEntries: 0,
       thoughtRecords: 0,

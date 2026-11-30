@@ -53,7 +53,7 @@ describe('validateDowntimeEntry', () => {
     ['a time that is not a number', { doneAt: 'noon', activity: 'reading', minutes: 5 }, 'doneAt'],
     ['a time in the future', { doneAt: NOW + 1, activity: 'reading', minutes: 5 }, 'doneAt'],
     ['no activity', { doneAt: NOW, minutes: 5 }, 'activity'],
-    ['an unknown activity', { doneAt: NOW, activity: 'yoga', minutes: 5 }, 'activity'],
+    ['a blank activity', { doneAt: NOW, activity: '  ', minutes: 5 }, 'activity'],
     [
       'several activities',
       { doneAt: NOW, activity: ['reading', 'gaming'], minutes: 5 },

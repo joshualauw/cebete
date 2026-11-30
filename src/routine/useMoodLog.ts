@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import type { Emotion } from '@/mood/emotions'
+import { chipLabel, withoutMissingRatings } from '@/chips/choices'
+import type { ChipId } from '@/chips/types'
+import { type ChipsState, useChips } from '@/chips/useChips'
 import { rateEmotion, toggleEmotionRating } from '@/mood/ratings'
 import type { SourceTracker } from '@/mood/source'
 import type { EmotionRating, MoodEntry } from '@/mood/types'
@@ -34,13 +36,19 @@ export type MoodLog = {
   /** Whether a mood is being logged: the box is ticked, or the entry already has one. */
   readonly on: boolean
   readonly ratings: readonly EmotionRating[]
+  /** The emotion chips, as read for the picker. */
+  readonly emotionChips: ChipsState
+  /** The emotions of the mood being edited, which stay on offer even when archived. */
+  readonly own: readonly ChipId[]
+  /** The label of an emotion by its id, or nothing until the chips have been read. */
+  readonly labelOf: ((id: ChipId) => string) | undefined
   /** Whether Save may use the new time and note for the mood too. Only for an entry with a mood. */
   readonly follow: boolean
   /** Whether the form may be saved as far as the mood is concerned. */
   readonly canSave: boolean
   readonly setOn: (on: boolean) => void
-  readonly toggleEmotion: (emotion: Emotion) => void
-  readonly rate: (emotion: Emotion, intensity: number) => void
+  readonly toggleEmotion: (emotion: ChipId) => void
+  readonly rate: (emotion: ChipId, intensity: number) => void
   readonly setFollow: (follow: boolean) => void
   /** What to do with the mood when the form is saved. */
   readonly action: () => MoodAction
@@ -56,7 +64,9 @@ export function useMoodLog({ tracker, entry }: MoodLogOptions): MoodLog {
     entry ? { status: 'loading' } : { status: 'ready', mood: undefined },
   )
   const [on, setOnState] = useState(false)
-  const [ratings, setRatings] = useState<readonly EmotionRating[]>([])
+  const emotionChips = useChips('emotion')
+  const [picked, setPicked] = useState<readonly EmotionRating[]>([])
+  const [own, setOwn] = useState<readonly ChipId[]>([])
   const [follow, setFollow] = useState(false)
   // Taken once, when the form opens, so a change to the entry underneath never wipes the user's edits.
   const [opened] = useState(entry)
@@ -75,7 +85,8 @@ export function useMoodLog({ tracker, entry }: MoodLogOptions): MoodLog {
         }
 
         if (mood) {
-          setRatings(mood.emotions)
+          setPicked(mood.emotions)
+          setOwn(mood.emotions.map((rating) => rating.emotion))
           setFollow(mood.createdAt === opened.moment && (mood.note ?? '') === (opened.note ?? ''))
         }
         setLookup({ status: 'ready', mood })
@@ -92,6 +103,10 @@ export function useMoodLog({ tracker, entry }: MoodLogOptions): MoodLog {
     }
   }, [tracker, opened])
 
+  // An emotion deleted meanwhile, in another tab, is dropped from what was chosen. The emotions
+  // of the mood being edited stay.
+  const knownChips = emotionChips.status === 'ready' ? emotionChips.chips : undefined
+  const ratings = withoutMissingRatings(picked, knownChips, own)
   const loading = lookup.status === 'loading'
   const linked = lookup.status === 'ready' && lookup.mood !== undefined
   const active = on || linked
@@ -100,7 +115,7 @@ export function useMoodLog({ tracker, entry }: MoodLogOptions): MoodLog {
     setOnState(next)
     // Unticking drops what was chosen, so nothing is saved by mistake.
     if (!next) {
-      setRatings([])
+      setPicked([])
     }
   }
 
@@ -117,14 +132,21 @@ export function useMoodLog({ tracker, entry }: MoodLogOptions): MoodLog {
     linked,
     on: active,
     ratings,
+    emotionChips,
+    own,
+    labelOf: knownChips ? (emotion) => chipLabel(knownChips, emotion) : undefined,
     follow,
     canSave: !loading && (!active || ratings.length > 0),
     setOn,
     toggleEmotion: (emotion) => {
-      setRatings((current) => toggleEmotionRating(current, emotion))
+      setPicked((current) =>
+        toggleEmotionRating(withoutMissingRatings(current, knownChips, own), emotion),
+      )
     },
     rate: (emotion, intensity) => {
-      setRatings((current) => rateEmotion(current, emotion, intensity))
+      setPicked((current) =>
+        rateEmotion(withoutMissingRatings(current, knownChips, own), emotion, intensity),
+      )
     },
     setFollow,
     action,

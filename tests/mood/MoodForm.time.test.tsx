@@ -7,7 +7,7 @@ import MoodForm from '@/mood/MoodForm'
 import { addMoodEntry } from '@/mood/repository'
 import MoodScreen from '@/screens/MoodScreen'
 import { oneEmotion } from '@tests/helpers/mood'
-import { renderWithProviders } from '@tests/helpers/render'
+import { renderWithEmotions, renderWithProviders } from '@tests/helpers/render'
 
 // A moment well in the past, with seconds and milliseconds the date field cannot show.
 const OPENED_AT = new Date(2026, 5, 10, 14, 35, 42, 123).getTime()
@@ -42,8 +42,8 @@ function noteField(): HTMLTextAreaElement {
   return field
 }
 
-function choose(label: string): void {
-  fireEvent.click(screen.getByRole('checkbox', { name: label }))
+async function choose(label: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('checkbox', { name: label }))
 }
 
 function save(): void {
@@ -51,8 +51,8 @@ function save(): void {
 }
 
 describe('MoodForm: the date and time picker when adding', () => {
-  it('shows the picker filled with the current moment, under the New entry title', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('shows the picker filled with the current moment, under the New entry title', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     expect(screen.getByRole('heading', { name: 'New entry' })).toBeInTheDocument()
     expect(timeField()).toHaveValue(toDateTimeFieldValue(OPENED_AT))
@@ -62,8 +62,8 @@ describe('MoodForm: the date and time picker when adding', () => {
   it('stamps the exact moment of saving when the picker is left alone, even if the form sat open', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MoodForm onDone={onDone} />)
-    choose('Calm')
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
+    await choose('Calm')
     vi.spyOn(Date, 'now').mockReturnValue(SAVED_AT)
     save()
 
@@ -76,8 +76,8 @@ describe('MoodForm: the date and time picker when adding', () => {
   it('saves the time the user chose, exactly to the minute', async () => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MoodForm onDone={onDone} />)
-    choose('Calm')
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
+    await choose('Calm')
     fireEvent.change(timeField(), { target: { value: '2026-06-09T08:15' } })
     save()
 
@@ -95,15 +95,15 @@ describe('MoodForm: the date and time picker when adding', () => {
   ])('refuses %s, keeps what was typed, and saves nothing', async (_name, value, message) => {
     const onDone = vi.fn()
 
-    renderWithProviders(<MoodForm onDone={onDone} />)
-    choose('Calm')
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
+    await choose('Calm')
     fireEvent.change(noteField(), { target: { value: 'kept in the form' } })
     fireEvent.change(timeField(), { target: { value } })
     save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(onDone).not.toHaveBeenCalled()
-    expect(screen.getByRole('checkbox', { name: 'Calm' })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Calm' })).toBeChecked()
     expect(noteField()).toHaveValue('kept in the form')
     expect(await db.moodEntries.count()).toBe(0)
   })
@@ -112,8 +112,8 @@ describe('MoodForm: the date and time picker when adding', () => {
     const report = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     vi.spyOn(db.moodEntries, 'add').mockRejectedValue(new Error('storage unavailable'))
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
-    choose('Calm')
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
+    await choose('Calm')
     fireEvent.change(noteField(), { target: { value: 'try again' } })
     fireEvent.change(timeField(), { target: { value: '2026-06-09T08:15' } })
     save()
@@ -125,8 +125,8 @@ describe('MoodForm: the date and time picker when adding', () => {
     expect(report).toHaveBeenCalled()
   })
 
-  it('still moves focus into the form when it opens', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('still moves focus into the form when it opens', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     expect(screen.getByRole('heading', { name: 'New entry' })).toHaveFocus()
   })
@@ -143,7 +143,7 @@ describe('MoodScreen: adding an entry with a chosen time', () => {
 
     renderWithProviders(<MoodScreen />)
     fireEvent.click(await screen.findByRole('button', { name: 'Add entry' }))
-    choose('Happy')
+    await choose('Happy')
     fireEvent.change(timeField(), { target: { value: '2020-01-01T12:00' } })
     save()
 
@@ -162,7 +162,7 @@ describe('MoodScreen: adding an entry with a chosen time', () => {
   it('returns focus to Add entry after saving', async () => {
     renderWithProviders(<MoodScreen />)
     fireEvent.click(screen.getByRole('button', { name: 'Add entry' }))
-    choose('Calm')
+    await choose('Calm')
     save()
 
     await waitFor(() => {

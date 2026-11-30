@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/db/db'
 import DowntimeForm from '@/downtime/DowntimeForm'
 import { toDateTimeFieldValue } from '@/mood/format'
-import { renderWithProviders } from '@tests/helpers/render'
+import { renderWithChips } from '@tests/helpers/render'
 
 // A moment well in the past, with seconds and milliseconds the date field cannot show.
 const OPENED_AT = new Date(2026, 5, 10, 14, 35, 42, 123).getTime()
@@ -31,15 +31,15 @@ function save(): void {
 }
 
 describe('DowntimeForm: adding', () => {
-  it('opens titled New entry, with focus inside and the time at the current moment', () => {
-    renderWithProviders(<DowntimeForm onDone={() => undefined} />)
+  it('opens titled New entry, with focus inside and the time at the current moment', async () => {
+    await renderWithChips(<DowntimeForm onDone={() => undefined} />, 'radio')
 
     expect(screen.getByRole('heading', { name: 'New entry' })).toHaveFocus()
     expect(screen.getByLabelText('Date and time')).toHaveValue(toDateTimeFieldValue(OPENED_AT))
   })
 
-  it('offers the four activities as chips, with none chosen', () => {
-    renderWithProviders(<DowntimeForm onDone={() => undefined} />)
+  it('offers the four activities as chips, with none chosen', async () => {
+    await renderWithChips(<DowntimeForm onDone={() => undefined} />, 'radio')
 
     const radios = screen.getAllByRole('radio')
 
@@ -57,7 +57,7 @@ describe('DowntimeForm: adding', () => {
   it('saves the activity, minutes, time and note, stamping an untouched time with the moment of saving', async () => {
     const onDone = vi.fn()
     const onSaved = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} onSaved={onSaved} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} onSaved={onSaved} />, 'radio')
 
     choose('Reading')
     typeMinutes(' 45 ')
@@ -84,7 +84,7 @@ describe('DowntimeForm: adding', () => {
 
   it('saves a time the user changed', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     choose('Writing')
     typeMinutes('20')
@@ -101,8 +101,8 @@ describe('DowntimeForm: adding', () => {
     )
   })
 
-  it('lets only one activity be chosen, the latest tap replacing the earlier one', () => {
-    renderWithProviders(<DowntimeForm onDone={() => undefined} />)
+  it('lets only one activity be chosen, the latest tap replacing the earlier one', async () => {
+    await renderWithChips(<DowntimeForm onDone={() => undefined} />, 'radio')
 
     choose('Gaming')
     choose('Meditation')
@@ -116,8 +116,8 @@ describe('DowntimeForm: adding', () => {
     ['an activity but no minutes', 'Reading', ''],
     ['an activity but only spaces for minutes', 'Reading', '   '],
     ['minutes but no activity', undefined, '30'],
-  ])('cannot be saved with %s, and says what to do', (_label, activity, minutes) => {
-    renderWithProviders(<DowntimeForm onDone={() => undefined} />)
+  ])('cannot be saved with %s, and says what to do', async (_label, activity, minutes) => {
+    await renderWithChips(<DowntimeForm onDone={() => undefined} />, 'radio')
 
     if (activity) {
       choose(activity)
@@ -130,8 +130,8 @@ describe('DowntimeForm: adding', () => {
     ).toBeInTheDocument()
   })
 
-  it('can be saved once an activity and minutes are given, and the hint goes away', () => {
-    renderWithProviders(<DowntimeForm onDone={() => undefined} />)
+  it('can be saved once an activity and minutes are given, and the hint goes away', async () => {
+    await renderWithChips(<DowntimeForm onDone={() => undefined} />, 'radio')
 
     choose('Reading')
     typeMinutes('30')
@@ -150,7 +150,7 @@ describe('DowntimeForm: adding', () => {
     'explains minutes that are %s, keeps what was typed and saves nothing',
     async (_label, text) => {
       const onDone = vi.fn()
-      renderWithProviders(<DowntimeForm onDone={onDone} />)
+      await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
       choose('Gaming')
       typeMinutes(text)
@@ -168,7 +168,7 @@ describe('DowntimeForm: adding', () => {
 
   it.each(['1', '720'])('accepts %s minutes, the edge of the range', async (text) => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     choose('Gaming')
     typeMinutes(text)
@@ -182,7 +182,7 @@ describe('DowntimeForm: adding', () => {
 
   it('explains a time in the future, keeps what was typed and saves nothing', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     choose('Reading')
     typeMinutes('30')
@@ -199,9 +199,9 @@ describe('DowntimeForm: adding', () => {
     expect(await db.downtimeEntries.count()).toBe(0)
   })
 
-  it('closes without saving when the user cancels', () => {
+  it('closes without saving when the user cancels', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     choose('Reading')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -215,7 +215,7 @@ describe('DowntimeForm: when saving fails', () => {
     const report = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     vi.spyOn(db.downtimeEntries, 'add').mockRejectedValueOnce(new Error('storage unavailable'))
     const onDone = vi.fn()
-    renderWithProviders(<DowntimeForm onDone={onDone} />)
+    await renderWithChips(<DowntimeForm onDone={onDone} />, 'radio')
 
     choose('Meditation')
     typeMinutes('15')

@@ -2,6 +2,7 @@ import { Box, Button, chakra, Flex, Text } from '@chakra-ui/react'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { LuPencil } from 'react-icons/lu'
 
+import type { ChipId } from '@/chips/types'
 import { formatEntryTime } from '@/mood/format'
 import type { MoodEntry } from '@/mood/types'
 import { landedScrollMarginBottom, landedStyle, useJumpFocus } from '@/navigation/useJumpFocus'
@@ -16,6 +17,8 @@ import type { MovementEntry } from './types'
 
 type MovementEntryItemProps = {
   entry: MovementEntry
+  /** The label of an exercise by its id. */
+  labelOf: (id: ChipId) => string
   /** Called when the user chooses Edit. */
   onEdit: () => void
   /** Whether the question "Delete this entry?" is open. The list decides, so only one is open. */
@@ -34,11 +37,14 @@ type MovementEntryItemProps = {
   onJumped?: () => void
   /** The mood entry logged with this entry, if any. It is shown as a quiet line. */
   mood?: MoodEntry | undefined
+  /** The label of an emotion by its id, or nothing until the names are known. */
+  emotionLabelOf?: ((id: ChipId) => string) | undefined
 }
 
 /** One workout: what the user did, when, and the note. */
 export default function MovementEntryItem({
   entry,
+  labelOf,
   onEdit,
   asking,
   onAskDelete,
@@ -49,6 +55,7 @@ export default function MovementEntryItem({
   jumpTarget = false,
   onJumped,
   mood,
+  emotionLabelOf,
 }: MovementEntryItemProps): ReactElement {
   const editRef = useRef<HTMLButtonElement>(null)
   const cardRef = useRef<HTMLLIElement>(null)
@@ -63,7 +70,7 @@ export default function MovementEntryItem({
 
   useJumpFocus(cardRef, jumpTarget, onJumped)
 
-  const done = joinExerciseLabels(entry.exercises)
+  const done = joinExerciseLabels(entry.exercises, labelOf)
   const when = formatEntryTime(entry.movedAt)
   const name = `the movement entry, ${done}, ${when}`
 
@@ -99,7 +106,7 @@ export default function MovementEntryItem({
           {entry.note}
         </Text>
       ) : null}
-      {mood ? <RoutineMoodLine mood={mood} /> : null}
+      {mood ? <RoutineMoodLine mood={mood} labelOf={emotionLabelOf} /> : null}
 
       <Flex mt="2" justify="flex-end" align="center" gap="1">
         {asking ? null : (

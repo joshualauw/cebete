@@ -1,14 +1,17 @@
 import { chakra, Flex, Text } from '@chakra-ui/react'
 import type { ReactElement } from 'react'
 
-import { type Exercise, exerciseLabel, exercises } from './exercises'
+import type { Chip, ChipId } from '@/chips/types'
+
 import { MAX_EXERCISES } from './types'
 
 type ExercisePickerProps = {
+  /** The exercises on offer, in the list's order. */
+  chips: readonly Chip[]
   /** The exercises chosen so far, in the order they were chosen. */
-  selected: readonly Exercise[]
+  selected: readonly ChipId[]
   /** Called when the user taps an exercise, to choose it or to remove it. */
-  onToggle: (exercise: Exercise) => void
+  onToggle: (exercise: ChipId) => void
   /** Switches every choice off, for example when the entry being edited is gone. */
   disabled?: boolean
 }
@@ -19,6 +22,7 @@ type ExercisePickerProps = {
  * the limit is reached, the exercises not chosen are switched off until one is removed.
  */
 export default function ExercisePicker({
+  chips,
   selected,
   onToggle,
   disabled = false,
@@ -34,21 +38,21 @@ export default function ExercisePicker({
         Choose up to {MAX_EXERCISES}.
       </Text>
       <Flex wrap="wrap" gap="2">
-        {exercises.map((exercise) => {
-          const chosen = selected.includes(exercise)
+        {chips.map((chip) => {
+          const chosen = selected.includes(chip.id)
 
           return (
-            <chakra.label key={exercise} position="relative" display="inline-flex">
+            <chakra.label key={chip.id} position="relative" display="inline-flex">
               {/* The real checkbox sits invisibly over its chip, so a tap anywhere on the chip hits it. */}
               <chakra.input
                 className="peer"
                 type="checkbox"
                 name="exercise"
-                value={exercise}
+                value={chip.id}
                 checked={chosen}
                 disabled={disabled || (atLimit && !chosen)}
                 onChange={() => {
-                  onToggle(exercise)
+                  onToggle(chip.id)
                 }}
                 position="absolute"
                 inset="0"
@@ -84,7 +88,7 @@ export default function ExercisePicker({
                   outlineOffset: '2px',
                 }}
               >
-                {exerciseLabel(exercise)}
+                {chip.label}
               </chakra.span>
             </chakra.label>
           )

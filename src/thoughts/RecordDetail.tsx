@@ -2,6 +2,8 @@ import { VisuallyHidden } from '@chakra-ui/react'
 import { type ReactElement, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { chipLabel } from '@/chips/choices'
+import { useChips } from '@/chips/useChips'
 import { paths } from '@/navigation/paths'
 
 import BodyForm from './BodyForm'
@@ -28,6 +30,9 @@ type Flow = 'edit' | 'challenge' | 'plan' | 'result' | 'removePlan' | 'body' | '
  */
 export default function RecordDetail({ record }: RecordDetailProps): ReactElement {
   const navigate = useNavigate()
+  const emotionChips = useChips('emotion')
+  const labelOf =
+    emotionChips.status === 'ready' ? (id: string) => chipLabel(emotionChips.chips, id) : undefined
   const [flow, setFlow] = useState<Flow | null>(null)
   const [returned, setReturned] = useState<Flow | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -59,6 +64,7 @@ export default function RecordDetail({ record }: RecordDetailProps): ReactElemen
       ) : (
         <ThoughtSection
           record={record}
+          labelOf={labelOf}
           locked={flow !== null}
           focusEdit={returned === 'edit'}
           onEdit={() => {
@@ -79,6 +85,7 @@ export default function RecordDetail({ record }: RecordDetailProps): ReactElemen
       ) : (
         <ChallengeSection
           record={record}
+          labelOf={labelOf}
           locked={flow !== null}
           focusAction={returned === 'challenge'}
           onChallenge={() => {

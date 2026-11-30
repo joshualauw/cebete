@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import HomeSummary from '@/insights/HomeSummary'
 import { db } from '@/db/db'
-import type { Emotion } from '@/mood/emotions'
 import { addMoodEntry } from '@/mood/repository'
 import { addThoughtRecord } from '@/thoughts/repository'
 import { renderWithProviders } from '@tests/helpers/render'
@@ -16,14 +15,14 @@ beforeEach(async () => {
   await db.thoughtRecords.clear()
 })
 
-async function mood(names: readonly Emotion[], daysAgo = 0): Promise<void> {
+async function mood(names: readonly string[], daysAgo = 0): Promise<void> {
   await addMoodEntry({
     emotions: names.map((emotion) => ({ emotion, intensity: 5 })),
     createdAt: Date.now() - daysAgo * DAY - 1000,
   })
 }
 
-async function thought(names: readonly Emotion[], daysAgo = 0): Promise<void> {
+async function thought(names: readonly string[], daysAgo = 0): Promise<void> {
   await addThoughtRecord({
     ...newThought({ emotions: names.map((emotion) => ({ emotion, intensity: 5 })) }),
     createdAt: Date.now() - daysAgo * DAY - 1000,

@@ -12,6 +12,8 @@ type HarnessProps = {
   buttonName?: string
   /** An extra choice for inside the question. */
   extra?: ReactNode
+  /** A message of its own for a failure the user can understand. */
+  describeError?: (error: unknown) => string | undefined
 }
 
 function Harness({
@@ -19,6 +21,7 @@ function Harness({
   staysAfterRemoval = true,
   buttonName,
   extra,
+  describeError,
 }: HarnessProps): ReactElement {
   const [asking, setAsking] = useState(false)
   const [removed, setRemoved] = useState(false)
@@ -35,6 +38,7 @@ function Harness({
           progressLabel="Removing…"
           failedMessage="It could not be removed right now. Please try again."
           logMessage="Could not remove"
+          describeError={describeError}
           remove={remove}
           asking={asking}
           locked={false}
@@ -152,5 +156,37 @@ describe('ConfirmedRemove', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }))
 
     expect(screen.getByRole('button', { name: 'Keep' })).toHaveFocus()
+  })
+
+  it('shows a message of its own for a failure it can explain, without logging it', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    logged.mockClear()
+    const remove = vi.fn().mockRejectedValueOnce(new Error('in use'))
+
+    renderWithProviders(
+      <Harness
+        remove={remove}
+        describeError={(error) => (error instanceof Error ? 'That is still in use.' : undefined)}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove it' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, remove' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('That is still in use.')
+    expect(screen.getByRole('button', { name: 'Keep' })).toBeInTheDocument()
+    expect(logged).not.toHaveBeenCalled()
+  })
+
+  it('falls back to its usual message, and logs, when the failure is not one it can explain', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    logged.mockClear()
+    const remove = vi.fn().mockRejectedValueOnce(new Error('storage unavailable'))
+
+    renderWithProviders(<Harness remove={remove} describeError={() => undefined} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove it' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, remove' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be removed/i)
+    expect(logged).toHaveBeenCalledOnce()
   })
 })

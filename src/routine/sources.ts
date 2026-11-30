@@ -1,5 +1,6 @@
+import { chipLabel } from '@/chips/choices'
+import { listChips } from '@/chips/repository'
 import { db } from '@/db/db'
-import { activityLabel } from '@/downtime/activities'
 import { formatMinutes } from '@/downtime/format'
 import { isDowntimeEntry } from '@/downtime/validation'
 import type { MoodSource, SourceTracker } from '@/mood/source'
@@ -39,7 +40,13 @@ const sources: Readonly<Record<SourceTracker, RoutineSource>> = {
     describe: async (id) => {
       const row: unknown = await db.movementEntries.get(id)
 
-      return isMovementEntry(row) ? joinExerciseLabels(row.exercises) : undefined
+      if (!isMovementEntry(row)) {
+        return undefined
+      }
+
+      const chips = await listChips('exercise')
+
+      return joinExerciseLabels(row.exercises, (id) => chipLabel(chips, id))
     },
   },
   downtime: {
@@ -48,9 +55,13 @@ const sources: Readonly<Record<SourceTracker, RoutineSource>> = {
     describe: async (id) => {
       const row: unknown = await db.downtimeEntries.get(id)
 
-      return isDowntimeEntry(row)
-        ? `${activityLabel(row.activity)}, ${formatMinutes(row.minutes)}`
-        : undefined
+      if (!isDowntimeEntry(row)) {
+        return undefined
+      }
+
+      const chips = await listChips('activity')
+
+      return `${chipLabel(chips, row.activity)}, ${formatMinutes(row.minutes)}`
     },
   },
 }

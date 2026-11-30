@@ -1,7 +1,7 @@
 import { Stack, Text } from '@chakra-ui/react'
 import type { ReactElement } from 'react'
 
-import EmotionPicker from '@/mood/EmotionPicker'
+import EmotionChoice from '@/mood/EmotionChoice'
 import EmotionRatings from '@/mood/EmotionRatings'
 
 import Tick from './Tick'
@@ -40,12 +40,19 @@ export default function MoodLogSection({
 
       {log.on ? (
         <Stack gap="6">
-          <EmotionPicker
+          <EmotionChoice
+            chips={log.emotionChips}
             selected={log.ratings.map(({ emotion }) => emotion)}
+            own={log.own}
             onToggle={log.toggleEmotion}
             disabled={disabled}
           />
-          <EmotionRatings ratings={log.ratings} onChange={log.rate} disabled={disabled} />
+          <EmotionRatings
+            ratings={log.ratings}
+            labelOf={log.labelOf}
+            onChange={log.rate}
+            disabled={disabled}
+          />
           {log.ratings.length === 0 ? (
             <Text fontSize="sm" color="fg.muted">
               Choose how you feel to save your entry.

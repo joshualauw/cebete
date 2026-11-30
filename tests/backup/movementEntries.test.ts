@@ -88,7 +88,6 @@ describe('a damaged movement entry in a backup', () => {
   it.each([
     ['no time', { id: 1, exercises: ['sport'] }],
     ['no exercises', { id: 1, movedAt: 5, exercises: [] }],
-    ['an unknown exercise', { id: 1, movedAt: 5, exercises: ['yoga'] }],
     ['no id', { movedAt: 5, exercises: ['sport'] }],
   ])(
     'refuses a file with an entry that has %s, and leaves the device as it was',

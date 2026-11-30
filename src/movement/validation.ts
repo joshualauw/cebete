@@ -1,6 +1,6 @@
+import type { ChipId } from '@/chips/types'
 import { NOTE_MAX_LENGTH } from '@/mood/types'
 
-import { type Exercise, isExercise } from './exercises'
 import { MAX_EXERCISES, type MovementEntry, type NewMovementEntry } from './types'
 
 export type InvalidMovementEntryField = 'entry' | 'movedAt' | 'exercises' | 'note'
@@ -16,7 +16,11 @@ export class InvalidMovementEntryError extends Error {
   }
 }
 
-function checkExercises(value: unknown): readonly Exercise[] {
+/**
+ * The shape of the chosen exercises. Whether each one is a real, offered chip is checked when the
+ * entry is saved, since that needs the stored chips.
+ */
+function checkExercises(value: unknown): readonly ChipId[] {
   if (!Array.isArray(value)) {
     throw new InvalidMovementEntryError('exercises', 'Choose at least one exercise.')
   }
@@ -30,7 +34,7 @@ function checkExercises(value: unknown): readonly Exercise[] {
     )
   }
 
-  const chosen = candidates.filter(isExercise)
+  const chosen = candidates.filter((id): id is ChipId => typeof id === 'string' && id.trim() !== '')
 
   if (chosen.length !== candidates.length) {
     throw new InvalidMovementEntryError('exercises', 'Choose exercises from the list.')
@@ -79,8 +83,8 @@ function checkShape(input: unknown): NewMovementEntry {
 
 /**
  * Checks an entry against the rules and returns a clean copy of it, built from the checked
- * fields only. The time cannot be in the future, one to three different exercises must come
- * from the list, and the note is at most as long as a mood note, with a blank one left out.
+ * fields only. The time cannot be in the future, one to three different exercises must be
+ * chosen, and the note is at most as long as a mood note, with a blank one left out.
  */
 export function validateMovementEntry(input: unknown): NewMovementEntry {
   const entry = checkShape(input)

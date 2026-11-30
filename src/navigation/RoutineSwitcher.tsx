@@ -2,10 +2,11 @@ import { chakra, Flex } from '@chakra-ui/react'
 import type { ReactElement } from 'react'
 import type { IconType } from 'react-icons'
 import { LuBookOpen, LuDumbbell, LuMoon } from 'react-icons/lu'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 
 import { isCurrentSection } from './current'
 import { paths } from './paths'
+import SwitcherTab from './SwitcherTab'
 
 type Tracker = {
   readonly label: string
@@ -19,9 +20,6 @@ const trackers: readonly Tracker[] = [
   { label: 'Downtime', path: paths.downtime, icon: LuBookOpen },
 ]
 
-// The current tab carries aria-current="page", which the style below also uses.
-const TabLink = chakra(Link)
-
 /**
  * The tabs that switch between the trackers sharing the Routine section, at the top of each of
  * them. Each tab is a link, because choosing one opens another address, and the current one is
@@ -33,44 +31,14 @@ export default function RoutineSwitcher(): ReactElement {
   return (
     <chakra.nav aria-label="Routine">
       <Flex>
-        {trackers.map(({ label, path, icon: Icon }) => (
-          <TabLink
+        {trackers.map(({ label, path, icon }) => (
+          <SwitcherTab
             key={path}
-            to={path}
-            aria-current={isCurrentSection(path, pathname) ? 'page' : undefined}
-            // Three tabs share the width, so each may shrink below its label's natural size.
-            flex="1"
-            minW="0"
-            px="1"
-            whiteSpace="nowrap"
-            display="flex"
-            alignItems="center"
-            justifyContent="center"
-            gap="1.5"
-            minH="12"
-            borderRadius="lg"
-            // A smaller label on the narrowest phones, where icon and label would not fit.
-            fontSize="xs"
-            css={{ '@media (min-width: 22.5rem)': { fontSize: 'sm' } }}
-            fontWeight="medium"
-            color="fg.muted"
-            textDecoration="none"
-            // The current tab is picked out with a soft tint, as in the bottom bar.
-            _currentPage={{
-              bg: 'colorPalette.subtle',
-              color: 'colorPalette.fg',
-              fontWeight: 'bold',
-            }}
-            _focusVisible={{
-              outline: '2px solid',
-              outlineColor: 'colorPalette.focusRing',
-              outlineOffset: '-2px',
-            }}
-          >
-            {/* Sized in em, so the icon shrinks together with the label. */}
-            <Icon aria-hidden="true" focusable="false" size="1.25em" />
-            <span>{label}</span>
-          </TabLink>
+            label={label}
+            path={path}
+            icon={icon}
+            current={isCurrentSection(path, pathname)}
+          />
         ))}
       </Flex>
     </chakra.nav>

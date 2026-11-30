@@ -52,7 +52,7 @@ describe('MoodList: editing from the list', () => {
     fireEvent.click(sadEdit)
 
     expect(screen.getByRole('heading', { name: 'Edit entry' })).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Sad' })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Sad' })).toBeChecked()
     expect(screen.getByRole('slider', { name: 'Sad intensity' })).toHaveValue('8')
     // The other entry is still shown, and the edited one is not shown twice.
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
@@ -65,7 +65,7 @@ describe('MoodList: editing from the list', () => {
     const sadEdit = await screen.findByRole('button', { name: /^Edit the Sad/ })
 
     fireEvent.click(sadEdit)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Calm' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Calm' }))
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), {
       target: { value: 'much better' },
     })
@@ -128,7 +128,7 @@ describe('MoodList: editing from the list', () => {
     const before = await db.moodEntries.toArray()
 
     fireEvent.click(sadEdit)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Calm' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Calm' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(await db.moodEntries.toArray()).toEqual(before)

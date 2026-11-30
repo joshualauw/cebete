@@ -16,7 +16,7 @@ describe('logging a mood from the Downtime screen', () => {
     await screen.findByText(/no downtime entries yet/i)
 
     fireEvent.click(screen.getByRole('button', { name: 'Add entry' }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Gaming' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Gaming' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Minutes' }), { target: { value: '45' } })
     fireEvent.change(screen.getByRole('textbox', { name: /note/i }), {
       target: { value: 'I beat the boss, so fun' },

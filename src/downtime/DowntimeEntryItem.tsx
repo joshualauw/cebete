@@ -2,6 +2,7 @@ import { Box, Button, chakra, Flex, Text } from '@chakra-ui/react'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { LuPencil } from 'react-icons/lu'
 
+import type { ChipId } from '@/chips/types'
 import { formatEntryTime } from '@/mood/format'
 import type { MoodEntry } from '@/mood/types'
 import { landedScrollMarginBottom, landedStyle, useJumpFocus } from '@/navigation/useJumpFocus'
@@ -10,13 +11,14 @@ import RoutineMoodLine from '@/routine/RoutineMoodLine'
 import { deleteWithMood } from '@/routine/moodLink'
 import ConfirmedRemove from '@/shared/ConfirmedRemove'
 
-import { activityLabel } from './activities'
 import { formatMinutes } from './format'
 import { deleteDowntimeEntry } from './repository'
 import type { DowntimeEntry } from './types'
 
 type DowntimeEntryItemProps = {
   entry: DowntimeEntry
+  /** The label of an activity by its id. */
+  labelOf: (id: ChipId) => string
   /** Called when the user chooses Edit. */
   onEdit: () => void
   /** Whether the question "Delete this entry?" is open. The list decides, so only one is open. */
@@ -35,11 +37,14 @@ type DowntimeEntryItemProps = {
   onJumped?: () => void
   /** The mood entry logged with this entry, if any. It is shown as a quiet line. */
   mood?: MoodEntry | undefined
+  /** The label of an emotion by its id, or nothing until the names are known. */
+  emotionLabelOf?: ((id: ChipId) => string) | undefined
 }
 
 /** One stretch of downtime: what the user did, for how long, when, and the note. */
 export default function DowntimeEntryItem({
   entry,
+  labelOf,
   onEdit,
   asking,
   onAskDelete,
@@ -50,6 +55,7 @@ export default function DowntimeEntryItem({
   jumpTarget = false,
   onJumped,
   mood,
+  emotionLabelOf,
 }: DowntimeEntryItemProps): ReactElement {
   const editRef = useRef<HTMLButtonElement>(null)
   const cardRef = useRef<HTMLLIElement>(null)
@@ -64,7 +70,7 @@ export default function DowntimeEntryItem({
 
   useJumpFocus(cardRef, jumpTarget, onJumped)
 
-  const what = activityLabel(entry.activity)
+  const what = labelOf(entry.activity)
   const length = formatMinutes(entry.minutes)
   const when = formatEntryTime(entry.doneAt)
   const name = `the downtime entry, ${what}, ${length}, ${when}`
@@ -104,7 +110,7 @@ export default function DowntimeEntryItem({
           {entry.note}
         </Text>
       ) : null}
-      {mood ? <RoutineMoodLine mood={mood} /> : null}
+      {mood ? <RoutineMoodLine mood={mood} labelOf={emotionLabelOf} /> : null}
 
       <Flex mt="2" justify="flex-end" align="center" gap="1">
         {asking ? null : (

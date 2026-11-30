@@ -98,7 +98,8 @@ describe('convertLegacyEntry: things it must leave alone', () => {
     ['a list', []],
     ['an empty object', {}],
     ['an entry with no emotion', { id: 1, intensity: 40, createdAt: 1 }],
-    ['an entry with an unknown emotion', { id: 1, emotion: 'bogus', intensity: 40, createdAt: 1 }],
+    ['an entry with a blank emotion', { id: 1, emotion: '  ', intensity: 40, createdAt: 1 }],
+    ['an entry whose emotion is not text', { id: 1, emotion: 5, intensity: 40, createdAt: 1 }],
     ['an entry with a text rating', { id: 1, emotion: 'calm', intensity: '40', createdAt: 1 }],
     [
       'an entry with a rating that is not a number',
@@ -108,5 +109,15 @@ describe('convertLegacyEntry: things it must leave alone', () => {
     ['an entry with no rating', { id: 1, emotion: 'calm', createdAt: 1 }],
   ])('returns %s untouched, without throwing', (_label, value) => {
     expect(convertLegacyEntry(value)).toBe(value)
+  })
+})
+
+describe('convertLegacyEntry: the emotion is no longer judged against a list', () => {
+  it('converts an old entry whatever its emotion is called, since chips decide what is on offer', () => {
+    expect(convertLegacyEntry({ id: 1, emotion: 'bogus', intensity: 40, createdAt: 1 })).toEqual({
+      id: 1,
+      createdAt: 1,
+      emotions: [{ emotion: 'bogus', intensity: 4 }],
+    })
   })
 })

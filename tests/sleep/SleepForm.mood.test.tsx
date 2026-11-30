@@ -23,8 +23,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function check(label: string): void {
-  fireEvent.click(screen.getByRole('checkbox', { name: label }))
+async function check(label: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('checkbox', { name: label }))
 }
 
 function typeNote(value: string): void {
@@ -51,9 +51,9 @@ describe('SleepForm: logging a mood while adding', () => {
     renderWithProviders(<SleepForm onDone={onDone} />)
 
     typeNote('presentation today, hope it goes well')
-    check('Also log how I feel')
-    check('Anxious')
-    check('Hopeful')
+    await check('Also log how I feel')
+    await check('Anxious')
+    await check('Hopeful')
     save()
 
     await waitFor(() => {
@@ -85,8 +85,8 @@ describe('SleepForm: logging a mood while adding', () => {
 
     setTime('Went to bed', '2026-06-09T23:00')
     setTime('Woke up', '2026-06-10T06:45')
-    check('Also log how I feel')
-    check('Tired')
+    await check('Also log how I feel')
+    await check('Tired')
     save()
 
     await waitFor(() => {
@@ -110,14 +110,14 @@ describe('SleepForm: logging a mood while adding', () => {
     expect(await db.moodEntries.count()).toBe(0)
   })
 
-  it('cannot be saved with the box ticked and no emotion chosen', () => {
+  it('cannot be saved with the box ticked and no emotion chosen', async () => {
     renderWithProviders(<SleepForm onDone={() => undefined} />)
 
-    check('Also log how I feel')
+    await check('Also log how I feel')
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
 
-    check('Calm')
+    await check('Calm')
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
@@ -129,15 +129,15 @@ describe('SleepForm: logging a mood while adding', () => {
 
     setTime('Went to bed', '2026-06-09T23:00')
     setTime('Woke up', '2026-06-10T07:00')
-    check('Also log how I feel')
-    check('Calm')
+    await check('Also log how I feel')
+    await check('Calm')
     save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/overlaps another sleep entry/i)
     expect(onDone).not.toHaveBeenCalled()
     expect(await db.sleepEntries.count()).toBe(1)
     expect(await db.moodEntries.count()).toBe(0)
-    expect(screen.getByRole('checkbox', { name: 'Calm' })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Calm' })).toBeChecked()
   })
 })
 
@@ -188,7 +188,7 @@ describe('SleepForm: editing an entry that has a mood', () => {
     await screen.findByRole('checkbox', { name: 'Tired' })
     await ready()
 
-    check("Also update the mood's time and note")
+    await check("Also update the mood's time and note")
     setTime('Woke up', '2026-01-04T07:15')
     save()
 
@@ -232,8 +232,8 @@ describe('SleepForm: editing an entry that has a mood', () => {
     await ready()
 
     setTime('Woke up', '2026-01-04T08:00')
-    check('Tired')
-    check('Calm')
+    await check('Tired')
+    await check('Calm')
     save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/overlaps another sleep entry/i)

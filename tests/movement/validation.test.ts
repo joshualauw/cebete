@@ -58,7 +58,8 @@ describe('validateMovementEntry', () => {
       { movedAt: NOW, exercises: ['fullBody', 'legDay', 'coreDay', 'jogging'] },
       'exercises',
     ],
-    ['an unknown exercise', { movedAt: NOW, exercises: ['yoga'] }, 'exercises'],
+    ['a blank exercise', { movedAt: NOW, exercises: ['  '] }, 'exercises'],
+    ['an exercise that is not text', { movedAt: NOW, exercises: [3] }, 'exercises'],
     ['a repeated exercise', { movedAt: NOW, exercises: ['sport', 'sport'] }, 'exercises'],
     [
       'a note that is too long',

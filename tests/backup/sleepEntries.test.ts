@@ -4,7 +4,7 @@ import { createBackup, serializeBackup } from '@/backup/export'
 import { parseBackup } from '@/backup/parse'
 import { describeCounts } from '@/backup/describe'
 import { restoreBackup } from '@/backup/restore'
-import { db } from '@/db/db'
+import { db, SCHEMA_VERSION } from '@/db/db'
 import { addMoodEntry } from '@/mood/repository'
 import { addSleepEntry } from '@/sleep/repository'
 import { backupText, currentEntry, currentTables } from '@tests/helpers/backup'
@@ -99,7 +99,7 @@ describe('an older backup', () => {
 
 describe('a backup made by a newer version of the app', () => {
   it('is refused, so this version never reads data it does not understand', () => {
-    expect(() => parseBackup(backupText({ version: 9 }))).toThrow()
+    expect(() => parseBackup(backupText({ version: SCHEMA_VERSION + 1 }))).toThrow()
   })
 })
 

@@ -51,6 +51,7 @@ describe('CebeteDb', () => {
     const testDb = await openTestDb()
 
     expect(testDb.tables.map((table) => table.name).sort()).toEqual([
+      'chips',
       'copingItems',
       'downtimeEntries',
       'moodEntries',
@@ -80,6 +81,7 @@ describe('CebeteDb', () => {
 
     expect(upgraded.verno).toBe(SCHEMA_VERSION)
     expect(upgraded.tables.map((table) => table.name).sort()).toEqual([
+      'chips',
       'copingItems',
       'downtimeEntries',
       'moodEntries',
@@ -178,7 +180,7 @@ describe('CebeteDb: upgrading entries saved by the previous version', () => {
   it('never stops the app from opening because of a damaged row, and keeps that row', async () => {
     const damaged = [
       { intensity: 40, createdAt: 10 },
-      { emotion: 'bogus', intensity: 50, createdAt: 11 },
+      { emotion: '', intensity: 50, createdAt: 11 },
       { emotion: 'calm', intensity: 'high', createdAt: 12 },
       { emotion: 'calm', createdAt: 13 },
     ]

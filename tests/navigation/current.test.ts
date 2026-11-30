@@ -77,3 +77,14 @@ describe('isCurrentSection', () => {
     },
   )
 })
+
+describe('isCurrentSection: the Manage chips screen', () => {
+  it('keeps Settings current on it, and no other section', () => {
+    expect(isCurrentSection(paths.settings, paths.manageChips)).toBe(true)
+    expect(isCurrentSection(paths.settings, paths.manageChipsExercises)).toBe(true)
+    expect(isCurrentSection(paths.settings, paths.manageChipsActivities)).toBe(true)
+    expect(isCurrentSection(paths.settings, paths.manageChipsEmotions)).toBe(true)
+    expect(isCurrentSection(paths.home, paths.manageChips)).toBe(false)
+    expect(isCurrentSection(paths.routine, paths.manageChips)).toBe(false)
+  })
+})

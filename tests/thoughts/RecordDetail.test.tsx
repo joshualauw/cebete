@@ -58,8 +58,8 @@ function type(label: string, text: string): void {
   fireEvent.change(screen.getByLabelText(label), { target: { value: text } })
 }
 
-function slider(label: string, value: number): void {
-  fireEvent.change(screen.getByLabelText(label), { target: { value: String(value) } })
+async function slider(label: string, value: number): Promise<void> {
+  fireEvent.change(await screen.findByLabelText(label), { target: { value: String(value) } })
 }
 
 function step(number: number): void {
@@ -100,10 +100,10 @@ async function saveChallenge(): Promise<void> {
   advance()
   type('What would be a more balanced thought?', 'I can cope')
   advance()
-  slider(BELIEF_LABEL, 4)
+  await slider(BELIEF_LABEL, 4)
   advance()
-  slider('Anxious intensity', 3)
-  slider('Sad intensity', 2)
+  await slider('Anxious intensity', 3)
+  await slider('Sad intensity', 2)
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await challengeClosed()
 }
@@ -246,9 +246,9 @@ describe('the record screen: challenging', () => {
     expect(part.getByText('I can cope')).toBeInTheDocument()
     expect(part.getByText('I stumbled once')).toBeInTheDocument()
     expect(part.getByText('I prepared well')).toBeInTheDocument()
-    expect(part.getByText('From 9 to 4 out of 10')).toBeInTheDocument()
-    expect(part.getByText('From 8 to 3 out of 10')).toBeInTheDocument()
-    expect(part.getByText('From 5 to 2 out of 10')).toBeInTheDocument()
+    expect(await part.findByText('From 9 to 4 out of 10')).toBeInTheDocument()
+    expect(await part.findByText('From 8 to 3 out of 10')).toBeInTheDocument()
+    expect(await part.findByText('From 5 to 2 out of 10')).toBeInTheDocument()
     expect(await screen.findByText('Challenge saved.')).toBeInTheDocument()
   })
 

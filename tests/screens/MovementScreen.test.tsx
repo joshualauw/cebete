@@ -16,8 +16,8 @@ beforeEach(async () => {
   await db.movementEntries.clear()
 })
 
-function choose(label: string): void {
-  fireEvent.click(screen.getByRole('checkbox', { name: label }))
+async function choose(label: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('checkbox', { name: label }))
 }
 
 function firstDeleteButton(): HTMLElement {
@@ -46,8 +46,8 @@ describe('MovementScreen: adding', () => {
 
     expect(screen.queryByRole('button', { name: 'Add entry' })).not.toBeInTheDocument()
 
-    choose('Core day')
-    choose('Jogging')
+    await choose('Core day')
+    await choose('Jogging')
     fireEvent.change(screen.getByLabelText('Date and time'), {
       target: { value: '2026-01-04T08:15' },
     })
@@ -71,7 +71,7 @@ describe('MovementScreen: adding', () => {
     const first = renderWithProviders(<MovementScreen />)
     await screen.findByText(/no movement entries yet/i)
     fireEvent.click(screen.getByRole('button', { name: 'Add entry' }))
-    choose('Sport')
+    await choose('Sport')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('listitem')
     first.unmount()
@@ -101,9 +101,9 @@ describe('MovementScreen: editing and deleting', () => {
     fireEvent.click(edit)
 
     expect(screen.getByRole('heading', { name: 'Edit entry' })).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Leg day' })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Leg day' })).toBeChecked()
 
-    choose('Core day')
+    await choose('Core day')
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     })

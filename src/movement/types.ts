@@ -1,4 +1,4 @@
-import type { Exercise } from './exercises'
+import type { ChipId } from '@/chips/types'
 
 /** The most exercises one entry can hold. It keeps the form short on a phone. */
 export const MAX_EXERCISES = 3
@@ -7,8 +7,8 @@ export const MAX_EXERCISES = 3
 export type NewMovementEntry = {
   /** When the user moved, in milliseconds since 1970. It cannot be in the future. */
   readonly movedAt: number
-  /** One to MAX_EXERCISES exercises, none repeated, in the order they were chosen. */
-  readonly exercises: readonly Exercise[]
+  /** One to MAX_EXERCISES exercise chips, none repeated, in the order they were chosen. */
+  readonly exercises: readonly ChipId[]
   readonly note?: string
 }
 

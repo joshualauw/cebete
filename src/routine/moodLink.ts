@@ -21,14 +21,18 @@ type SavedRoutineEntry = {
   readonly note?: string
 }
 
-/** Every table a routine entry or its mood is in, so both can change in one transaction. */
+/**
+ * Every table a routine entry or its mood is in, so both can change in one transaction. The chips
+ * are included because saving a movement or downtime entry checks its chips.
+ */
 function linkedTables(): [
   typeof db.moodEntries,
   typeof db.sleepEntries,
   typeof db.movementEntries,
   typeof db.downtimeEntries,
+  typeof db.chips,
 ] {
-  return [db.moodEntries, db.sleepEntries, db.movementEntries, db.downtimeEntries]
+  return [db.moodEntries, db.sleepEntries, db.movementEntries, db.downtimeEntries, db.chips]
 }
 
 /** The mood entries that came from this routine entry, the earliest first. */

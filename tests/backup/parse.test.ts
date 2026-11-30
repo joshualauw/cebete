@@ -179,10 +179,7 @@ describe('parseBackup: damaged backups', () => {
     ['without an id', { emotions: [{ emotion: 'calm', intensity: 4 }], createdAt: 1 }],
     ['without a time', { id: 1, emotions: [{ emotion: 'calm', intensity: 4 }] }],
     ['with no emotions', { id: 1, emotions: [], createdAt: 1 }],
-    [
-      'with an unknown emotion',
-      { id: 1, emotions: [{ emotion: 'bogus', intensity: 4 }], createdAt: 1 },
-    ],
+    ['with a blank emotion', { id: 1, emotions: [{ emotion: '  ', intensity: 4 }], createdAt: 1 }],
     [
       'with a rating out of range',
       { id: 1, emotions: [{ emotion: 'calm', intensity: 40 }], createdAt: 1 },
