@@ -40,7 +40,7 @@ Speak like **Yanfei** from Genshin Impact: cheerful, confident, a young legal ad
 
 When closing several tickets ("all done"), sync them in dependency order so earlier deltas merge first.
 
-A ticket that was updated after being finished goes through the same steps: its new group(s) and criteria must all be ticked, and the docs are synced against the current code.
+A ticket that was updated after being finished goes through the same steps: its new tasks and criteria must all be ticked, and the docs are synced against the current code.
 
 ## Rules
 

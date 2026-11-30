@@ -34,7 +34,7 @@ Each ticket is a **folder**: `docs/changes/DD-MM-YY-<kebab-title>/` (e.g. `docs/
 | File       | Owner     | Holds                                                                  |
 | ---------- | --------- | ---------------------------------------------------------------------- |
 | `spec.md`  | secretary | Frontmatter plus the agreed spec. Never contains tasks.                |
-| `tasks.md` | seafarer  | The grouped task checklist. Does not exist until seafarer plans it.    |
+| `tasks.md` | seafarer  | The task checklist. Does not exist until seafarer plans it.            |
 
 ### `spec.md`
 
@@ -67,11 +67,11 @@ Then these sections, in order. Omit an optional section when it is empty (no "n/
 7. **Risks and open questions** (optional).
 8. **Acceptance Criteria** (required) — 3 to 8 `- [ ]` items. Each is an observable behavior of the core workflow and its expected result, written the way a product owner would verify it ("When the user opens X, Y is shown"). No component, API, attribute, or file names, and no niche or corner-case checks; those go under Constraints and edge cases, and seafarer turns them into detailed tests.
 
-**Word cap:** the body of `spec.md` (everything after the frontmatter) must not exceed **600 words**. If the content does not fit, the ticket is too big: split it into several tickets.
+**Word cap:** the body of `spec.md` (everything after the frontmatter) must not exceed **800 words**. If the content does not fit, the ticket is too big: split it into several tickets.
 
 ### `tasks.md`
 
-`# Tasks`, then groups (`### Group N: <name>`) of `- [ ]` implementation tasks, in order. Each group leaves the app runnable and notes which acceptance criteria it makes passable. No word cap, but keep groups small.
+`# Tasks`, then `- [ ]` implementation tasks, in order, under `### Group N: <name>` headings, ending with a `### Checks` heading holding the checks task. Groups are only labels to keep related work together; they are not checkpoints and are not independently runnable. No word cap, but keep groups and tasks small.
 
 ## Dependencies and epics
 
@@ -113,10 +113,10 @@ Update in place only when **all** hold:
 
 - Same user story and goal as the ticket, only a small addition or adjustment (roughly 1 to 2 new or changed acceptance criteria).
 - Same `modules`; no new module.
-- The amended `spec.md` still fits the 600-word cap.
+- The amended `spec.md` still fits the 800-word cap.
 
 Otherwise create a **new ticket** (new user story, new module, spec over the cap, or a follow-up that stands on its own).
 
-To update: **/secretary** amends `spec.md` in place (it stays the current agreement, not a changelog), adds or changes the acceptance criteria as unticked, and, if the ticket was `done`, sets `status: todo`. **/seafarer** then appends new group(s) to `tasks.md` (keeping finished groups ticked) and implements them. **/bookeeper** syncs `docs/specs/` and archives the ticket as usual.
+To update: **/secretary** amends `spec.md` in place (it stays the current agreement, not a changelog), adds or changes the acceptance criteria as unticked, and, if the ticket was `done`, sets `status: todo`. **/seafarer** then adds new tasks to `tasks.md` (keeping finished tasks ticked) and implements them. **/bookeeper** syncs `docs/specs/` and archives the ticket as usual.
 
 **Archived tickets are not updated.** They are closed records, and the docs, other tickets or even their modules may have moved on since. If asked to update an archived ticket, **/advisor** and **/secretary** warn that it is risky and recommend a new ticket (the archived one can be cited under Scope as related work). Only if the user still insists does secretary move the folder back to `docs/changes/`, set `synced: false`, and treat it as an active ticket.

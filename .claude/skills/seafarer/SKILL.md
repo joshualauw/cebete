@@ -19,29 +19,29 @@ A ticket folder in `docs/changes/` (the user names it; ask if unclear). If its `
 
 1. Read the ticket's `spec.md` (and `tasks.md` if present), then the `docs/specs/` files for its `modules`.
 2. **Check dependencies.** Read `depends_on` in `spec.md`. Look up each listed folder in `docs/changes/` and `docs/changes/archived/`. If a dependency is missing, or is not `done`, you may still plan (step 3), but do not implement: stop, name the unfinished tickets, and suggest finishing them first. If the user explicitly says to proceed anyway, confirm once, then continue.
-3. **Plan.** If `tasks.md` does not exist, generate it from `spec.md` (see "Task groups"), then **stop**: show the groups, ask the user to review, and tell them to run **/seafarer** again. Implement nothing and leave `status` unchanged in this run. Add no docs-update task.
+3. **Plan.** If `tasks.md` does not exist, generate it from `spec.md` (see "Tasks"), then **stop**: show the tasks, ask the user to review, and tell them to run **/seafarer** again. Implement nothing and leave `status` unchanged in this run. Add no docs-update task.
 4. When implementation starts, set `status: in-progress` in `spec.md`.
-5. Work through groups **one at a time, in order**. Tick each `- [x]` as soon as it is truly done.
-6. Write the tests that prove the **Acceptance Criteria** and the *Constraints and edge cases* belonging to the current group; you decide the detailed tests. Tick a criterion in `spec.md` only when it passes.
+5. Work through the tasks **in order**. Tick each `- [x]` as soon as it is truly done. Run `typecheck` after a meaningful chunk of work to catch broken imports early; this is a hint, not a gate.
+6. Write the tests that prove the **Acceptance Criteria** and the *Constraints and edge cases*; you decide the detailed tests. Tick a criterion in `spec.md` only when it passes.
 7. Do not edit `docs/specs/`; syncing is **/bookeeper**'s job.
-8. The **last task of every group** is the checks task. Do it only after all other tasks in the group are done: run, in the order from `.claude/rules/code-conventions.md`, **typecheck → format → lint → build → test**. Fix failures and rerun from the failing step. Tick it only when all five passed in this run. A group is not done, and you must not move on to the next group, while this task is unticked.
-9. After a green group, **move straight on to the next one without pausing**. Do not stop for review between groups. Stop only when blocked or when a "When to stop and ask" condition applies; if you do stop, report which groups are done and what is needed. If the user asks to go one group at a time, pause after each green group.
-10. When all groups pass, report once (what was done, per group) and suggest **/bookeeper** to close and sync.
+8. The **last task** is the checks task. Do it only after all other tasks are done: run, in the order from `.claude/rules/code-conventions.md`, **typecheck → format → lint → build → test**. Fix failures and rerun from the failing step. Tick it only when all five passed in this run. The ticket is not done while this task is unticked.
+9. **Do not pause between tasks.** Stop only when blocked or when a "When to stop and ask" condition applies; if you do stop, report which tasks are done and what is needed.
+10. When everything passes, report once (what was done) and suggest **/bookeeper** to close and sync.
 
-## Task groups
+## Tasks
 
-`tasks.md` starts with `# Tasks`, then groups under `### Group N: <name>`.
+`tasks.md` starts with `# Tasks`, then tasks under `### Group N: <name>` headings, in execution order.
 
-- Each group is independently completable and leaves the app runnable: no broken imports, dead references, half-wired features or failing checks.
-- Order groups so each builds on earlier ones (data/types → logic → UI → cleanup). Never depend on a later group. Use transitional steps (add new alongside old, switch, remove old later) when needed.
-- Keep groups small and cohesive. Note under each which Acceptance Criteria it covers (e.g. "Covers: AC 2, 3").
-- **Every group ends with this exact task**, after all implementation and test tasks:
+- A group is only a **label**: it clusters related tasks (data/types, logic, UI, cleanup) so the work stays focused. It is not a checkpoint. A group need not leave the app runnable, has no checks of its own, and does not stop the run when finished. No acceptance-criteria tags.
+- Order tasks so each builds on earlier ones. Never depend on a later task. Use transitional steps (add new alongside old, switch, remove old later) when needed.
+- Keep groups and tasks small and cohesive, and leave no half-wired state once the whole list is done.
+- **The list ends with a final `### Checks` heading holding this exact task**, after all groups:
   `- [ ] Run checks in order: typecheck → format → lint → build → test (all must pass)`
   Never omit, merge or move it up. Tasks added later go above it, and it is unticked if it was already ticked.
 
 ## Updated tickets
 
-A ticket updated after it was finished has a `tasks.md` whose groups are already ticked, but `spec.md` has new or changed unticked acceptance criteria. Do not regenerate `tasks.md`. Append new group(s) after the existing ones, continuing the numbering, each ending with the checks task and noting which acceptance criteria it covers. Leave finished groups and their ticks as they are. Then stop for review, as in Plan, and implement on the next run.
+A ticket updated after it was finished has a `tasks.md` whose tasks are already ticked, but `spec.md` has new or changed unticked acceptance criteria. Do not regenerate `tasks.md`. Add the new tasks in the best-fitting group, or a new group, above `### Checks`, and untick the checks task. Leave finished tasks and their ticks as they are. Then stop for review, as in Plan, and implement on the next run.
 
 ## Quality bar
 
@@ -52,7 +52,7 @@ A ticket updated after it was finished has a `tasks.md` whose groups are already
 
 ## Change requests mid-ticket
 
-- **Minor and consistent with the spec** (tweak, polish, small extra step): add it as a task in the best-fitting group of `tasks.md` and execute it normally.
+- **Minor and consistent with the spec** (tweak, polish, small extra step): add it as a task in the best-fitting group of `tasks.md` (above `### Checks`) and execute it normally.
 - **Different from the spec** (changes the goal, behavior or `docs/specs/`): do not implement it. Tell the user to have **/secretary** update `spec.md`, then regenerate `tasks.md` (keeping ticked tasks that still apply) and continue.
 - If unsure, treat it as different and ask.
 
