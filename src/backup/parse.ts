@@ -1,5 +1,7 @@
 import { SCHEMA_VERSION } from '@/db/db'
+import { removedTables } from '@/db/removedRoutine'
 
+import { withMissingChips } from './chips'
 import { InvalidBackupError } from './errors'
 import { backupTables } from './registry'
 import { BACKUP_APP, type ParsedBackup } from './types'
@@ -59,7 +61,14 @@ export function parseBackup(text: string): ParsedBackup {
   if (typeof exportedAt !== 'string' || Number.isNaN(Date.parse(exportedAt)) || !isRecord(tables)) {
     throw new InvalidBackupError('damaged')
   }
-  if (Object.keys(tables).some((name) => !(name in backupTables))) {
+  // A backup made before the Routine feature was removed still lists its tables, with or without
+  // rows. They are ignored, since there is nothing left to restore them into.
+  if (
+    Object.keys(tables).some(
+      (name) =>
+        !(name in backupTables) && !(version < SCHEMA_VERSION && removedTables.includes(name)),
+    )
+  ) {
     throw new InvalidBackupError('damaged')
   }
 
@@ -75,8 +84,13 @@ export function parseBackup(text: string): ParsedBackup {
       if (version >= table.since) {
         throw new InvalidBackupError('damaged')
       }
-      upgraded[name] = []
-      counts[name] = 0
+      // A table the backup predates is brought up from nothing, which most tables leave empty.
+      const rows = table.upgrade([], version)
+
+      upgraded[name] = rows
+      if (!table.uncounted) {
+        counts[name] = rows.length
+      }
       continue
     }
 
@@ -91,8 +105,12 @@ export function parseBackup(text: string): ParsedBackup {
     }
 
     upgraded[name] = rows
-    counts[name] = rows.length
+    if (!table.uncounted) {
+      counts[name] = rows.length
+    }
   }
+
+  upgraded.chips = withMissingChips(upgraded)
 
   return { version, exportedAt, tables: upgraded, counts }
 }

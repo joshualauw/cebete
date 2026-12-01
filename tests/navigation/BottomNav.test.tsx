@@ -19,18 +19,12 @@ describe('BottomNav', () => {
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
   })
 
-  it('offers Home, Mood, Thoughts, Routine and Settings, in that order', () => {
+  it('offers Home, Mood, Thoughts and Settings, and no Routine, in that order', () => {
     renderWithProviders(<BottomNav />)
 
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')
 
-    expect(links.map((link) => link.textContent)).toEqual([
-      'Home',
-      'Mood',
-      'Thoughts',
-      'Routine',
-      'Settings',
-    ])
+    expect(links.map((link) => link.textContent)).toEqual(['Home', 'Mood', 'Thoughts', 'Settings'])
   })
 
   it('points each item at its own section address', () => {
@@ -39,7 +33,7 @@ describe('BottomNav', () => {
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Mood' })).toHaveAttribute('href', '/mood')
     expect(screen.getByRole('link', { name: 'Thoughts' })).toHaveAttribute('href', '/thoughts')
-    expect(screen.getByRole('link', { name: 'Routine' })).toHaveAttribute('href', '/routine')
+    expect(screen.queryByRole('link', { name: 'Routine' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
   })
 
@@ -47,9 +41,8 @@ describe('BottomNav', () => {
     ['/', 'Home'],
     ['/mood', 'Mood'],
     ['/thoughts', 'Thoughts'],
-    ['/routine', 'Routine'],
-    ['/routine/sleep', 'Routine'],
     ['/settings', 'Settings'],
+    ['/settings/chips', 'Settings'],
   ])('marks only the current section as current at %s', (route, section) => {
     renderWithProviders(<BottomNav />, route)
 
@@ -60,13 +53,6 @@ describe('BottomNav', () => {
     renderWithProviders(<BottomNav />, '/thoughts/7')
 
     expect(currentSections()).toEqual(['Thoughts'])
-    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
-  })
-
-  it('keeps Routine current on the sleep screen below it, and Home not', () => {
-    renderWithProviders(<BottomNav />, '/routine/sleep')
-
-    expect(currentSections()).toEqual(['Routine'])
     expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
   })
 
@@ -93,20 +79,20 @@ describe('BottomNav', () => {
 
     const icons = screen.getByRole('navigation', { name: 'Main' }).querySelectorAll('svg')
 
-    expect(icons).toHaveLength(5)
+    expect(icons).toHaveLength(4)
     for (const icon of icons) {
       expect(icon).toHaveAttribute('aria-hidden', 'true')
     }
   })
 })
 
-describe('BottomNav: with five items on a phone', () => {
+describe('BottomNav: with four items on a phone', () => {
   it('keeps every item a link with its own visible label, so none is reduced to an icon', () => {
     renderWithProviders(<BottomNav />)
 
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')
 
-    expect(links).toHaveLength(5)
+    expect(links).toHaveLength(4)
     for (const link of links) {
       expect(link).toHaveAccessibleName(link.textContent)
       expect(link.textContent).not.toBe('')

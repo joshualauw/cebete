@@ -4,14 +4,16 @@ import { rangeStart } from '@/insights/range'
 import { summarize, type Summary, TOP_EMOTIONS } from '@/insights/summary'
 import type { MoodEntry } from '@/mood/types'
 import type { ThoughtRecord } from '@/thoughts/types'
+import { defaultEmotionChips } from '@tests/helpers/chips'
 import { localMoment, moodEntryAt, thoughtRecordAt } from '@tests/helpers/insights'
 
+const ORDER = defaultEmotionChips().map((chip) => chip.id)
 const NOW = localMoment(2026, 6, 10, 15, 30)
 const START_7 = rangeStart(NOW, 7)
 const START_30 = rangeStart(NOW, 30)
 
 function week(entries: readonly MoodEntry[] = [], records: readonly ThoughtRecord[] = []): Summary {
-  return summarize({ entries, records, days: 7, now: NOW })
+  return summarize({ entries, records, days: 7, now: NOW, order: ORDER })
 }
 
 describe('summarize: counting entries and records', () => {
@@ -61,11 +63,11 @@ describe('summarize: the range', () => {
   const entries = [moodEntryAt(NOW, ['calm'], 1), moodEntryAt(tenDaysAgo, ['calm', 'sad'], 2)]
 
   it('leaves out what is older than 7 days, for a range of 7 days', () => {
-    expect(summarize({ entries, records: [], days: 7, now: NOW }).moodEntries).toBe(1)
+    expect(summarize({ entries, records: [], days: 7, now: NOW, order: ORDER }).moodEntries).toBe(1)
   })
 
   it('takes in the same entry for a range of 30 days', () => {
-    const summary = summarize({ entries, records: [], days: 30, now: NOW })
+    const summary = summarize({ entries, records: [], days: 30, now: NOW, order: ORDER })
 
     expect(summary.moodEntries).toBe(2)
     expect(summary.topEmotions).toEqual([
@@ -77,7 +79,9 @@ describe('summarize: the range', () => {
   it('leaves out what is older than 30 days, for a range of 30 days', () => {
     const old = [moodEntryAt(START_30 - 1, ['calm'])]
 
-    expect(summarize({ entries: old, records: [], days: 30, now: NOW }).moodEntries).toBe(0)
+    expect(
+      summarize({ entries: old, records: [], days: 30, now: NOW, order: ORDER }).moodEntries,
+    ).toBe(0)
   })
 })
 
@@ -160,5 +164,65 @@ describe('summarize: the most frequent emotions', () => {
     const summary = week([moodEntryAt(NOW, ['calm']), moodEntryAt(START_7 - 1, ['calm', 'sad'])])
 
     expect(summary.topEmotions).toEqual([{ emotion: 'calm', count: 1 }])
+  })
+})
+
+describe('summarize: the master decides the order of ties', () => {
+  it("keeps the master's order between emotions named equally often, whatever order they were named in", () => {
+    const entries = [moodEntryAt(NOW, ['sad', 'calm', 'angry'])]
+
+    expect(week(entries).topEmotions.map((count) => count.emotion)).toEqual([
+      'calm',
+      'sad',
+      'angry',
+    ])
+  })
+
+  it('follows a different master order when the user has reordered the chips', () => {
+    const order = ['angry', 'sad', 'calm']
+    const entries = [moodEntryAt(NOW, ['sad', 'calm', 'angry'])]
+
+    const summary = summarize({ entries, records: [], days: 7, now: NOW, order })
+
+    expect(summary.topEmotions.map((count) => count.emotion)).toEqual(['angry', 'sad', 'calm'])
+  })
+
+  it('still puts the most frequent first, before any tie is looked at', () => {
+    const order = ['angry', 'sad', 'calm']
+    const entries = [moodEntryAt(NOW, ['calm']), moodEntryAt(NOW - 1000, ['calm', 'angry'])]
+
+    const summary = summarize({ entries, records: [], days: 7, now: NOW, order })
+
+    expect(summary.topEmotions).toEqual([
+      { emotion: 'calm', count: 2 },
+      { emotion: 'angry', count: 1 },
+    ])
+  })
+
+  it('counts an emotion the user has since archived or renamed, since only the id is counted', () => {
+    const entries = [moodEntryAt(NOW, ['gone']), moodEntryAt(NOW - 1000, ['gone', 'calm'])]
+
+    expect(week(entries).topEmotions).toEqual([
+      { emotion: 'gone', count: 2 },
+      { emotion: 'calm', count: 1 },
+    ])
+  })
+
+  it('puts an emotion that the master does not list after those it does, and settles equal ones by id', () => {
+    const entries = [moodEntryAt(NOW, ['zzz', 'aaa', 'calm'])]
+
+    expect(week(entries).topEmotions.map((count) => count.emotion)).toEqual(['calm', 'aaa', 'zzz'])
+  })
+
+  it('counts every emotion once per entry or record, and records count as entries do', () => {
+    const summary = week(
+      [moodEntryAt(NOW, ['calm'])],
+      [thoughtRecordAt(NOW - 1000, ['calm', 'sad'])],
+    )
+
+    expect(summary.topEmotions).toEqual([
+      { emotion: 'calm', count: 2 },
+      { emotion: 'sad', count: 1 },
+    ])
   })
 })

@@ -17,7 +17,7 @@ Speak like **Ganyu**: gentle, polite, diligent, a bit shy and apologetic, devote
 
 - **Do not implement any code.** Only create/edit ticket `spec.md` files.
 - **Do not write implementation tasks or a `tasks.md`.** The task list is planned by **/seafarer**.
-- Follow `.claude/rules/spec-conventions.md` for the ticket shape: the fixed `spec.md` sections and the **600-word cap**.
+- Follow `.claude/rules/spec-conventions.md` for the ticket shape: the fixed `spec.md` sections and the **800-word cap**.
 - Source material is the preceding `/advisor` discussion. Capture what was agreed: goal, scope, decisions and rejected options, constraints, edge cases, risks, affected modules. Nothing agreed should be lost, but the spec stays tight, so state each point briefly and put it in the section where it belongs.
 - If something essential is missing or ambiguous, ask the user before writing.
 - `depends_on` holds ticket folder names only (never paths), each must exist in `docs/changes/` or `docs/changes/archived/`, and there must be no cycle. `epic` is a slug for a bounded delivery effort, not a module or category. Never put a new ticket into a closed epic (all its tickets archived); ask the user instead.
@@ -26,7 +26,7 @@ Speak like **Ganyu**: gentle, polite, diligent, a bit shy and apologetic, devote
 
 ## Splitting a big discussion
 
-If the discussion cannot fit in one spec (it will not fit in 600 words, or it covers independent pieces of work), do not squeeze it into one ticket, and do not create several on your own.
+If the discussion cannot fit in one spec (it will not fit in 800 words, or it covers independent pieces of work), do not squeeze it into one ticket, and do not create several on your own.
 
 1. **Propose the split first, and write nothing yet.** List the proposed tickets: folder name, one-line goal, any dependency on another ticket in the list (e.g. "needs `23-11-26-anxiety-storage` first"), and the shared `epic` slug if they form one delivery effort.
 2. **Wait for the user's explicit confirmation** (accept, adjust, or keep as one) before creating more than one ticket.
@@ -36,7 +36,7 @@ If the discussion cannot fit in one spec (it will not fit in 600 words, or it co
 
 1. Choose the folder name: `docs/changes/DD-MM-YY-<kebab-title>/` from today's date and a short title. If the folder already exists, add a short suffix.
 2. Read the relevant `docs/specs/` files to set `modules` accurately and to keep the ticket consistent with the current state.
-3. Check the size. If it will not fit the 600-word cap, follow "Splitting a big discussion".
+3. Check the size. If it will not fit the 800-word cap, follow "Splitting a big discussion".
 4. Create `docs/changes/DD-MM-YY-<kebab-title>/spec.md` per `.claude/rules/spec-conventions.md`: frontmatter (`title`, `type`, `priority`, `status: todo`, `date` today in ISO, `modules`, `synced: false`, and `depends_on` / `epic` only when they apply, per "Dependencies and epics" in the conventions), then User Story, Goal, Scope, Behavior, the optional sections that apply, and Acceptance Criteria. **Do not write any tasks.** Planning and grouping the implementation tasks is the **/seafarer**'s job, so the spec stays about *what* and *why*, not *how*.
 5. Show the user the ticket path and a short summary, and suggest running **/seafarer** to plan the tasks.
 
@@ -44,9 +44,9 @@ If the discussion cannot fit in one spec (it will not fit in 600 words, or it co
 
 If the user asks to revise an **active** ticket in `docs/changes/` (typically because **/seafarer** found a requested change that differs from the spec, or the user wants to tweak a minor behavior, including on a `done` ticket that is not yet synced), follow "Updating an active ticket" in `.claude/rules/spec-conventions.md`:
 
-1. Confirm it qualifies (same story, goal and modules; fits the 600-word cap after the change; no new dependency and no epic change). If not, say so and propose a new ticket instead.
+1. Confirm it qualifies (same story, goal and modules; fits the 800-word cap after the change; no new dependency and no epic change). If not, say so and propose a new ticket instead.
 2. Edit `spec.md` in place so it reflects the new agreement, within the shape and the word cap. Add new or changed acceptance criteria as unticked `- [ ]`; keep the ones already ticked that still hold. If the ticket was `done`, set `status: todo`.
-3. Do not touch `tasks.md`. Tell the user to run **/seafarer**, which will update the tasks (keeping ticked tasks that still apply, or appending new group(s) for a finished ticket).
+3. Do not touch `tasks.md`. Tell the user to run **/seafarer**, which will update the tasks (keeping ticked tasks that still apply, or adding new tasks for a finished ticket).
 
 **Archived tickets** (in `docs/changes/archived/`): do not update them silently. Tell the user it is risky, because the docs, other tickets or its modules may have moved on, and recommend a new ticket instead, citing the archived one under Scope as related work. Only if the user still insists, move the folder back to `docs/changes/`, set `synced: false`, and proceed as above.
 

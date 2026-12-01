@@ -1,8 +1,10 @@
 import { Stack, Text } from '@chakra-ui/react'
 import { type ReactElement, useState } from 'react'
 
+import { chipLabel } from '@/chips/choices'
+import type { ChipId } from '@/chips/types'
+import { useChips } from '@/chips/useChips'
 import EmotionRatings from '@/mood/EmotionRatings'
-import type { Emotion } from '@/mood/emotions'
 import type { EmotionRating } from '@/mood/types'
 
 import { InvalidThoughtRecordError, ThoughtRecordNotFoundError } from './errors'
@@ -43,6 +45,7 @@ export default function ChallengeFlow({
   const [balanced, setBalanced] = useState(start.balanced)
   const [belief, setBelief] = useState(start.belief)
   const [ratings, setRatings] = useState<readonly EmotionRating[]>(start.ratings)
+  const emotionChips = useChips('emotion')
   const [gone, setGone] = useState(false)
   const [saving, setSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -54,7 +57,7 @@ export default function ChallengeFlow({
     belief !== start.belief ||
     JSON.stringify(ratings) !== JSON.stringify(start.ratings)
 
-  function rate(emotion: Emotion, intensity: number): void {
+  function rate(emotion: ChipId, intensity: number): void {
     setRatings((existing) =>
       existing.map((rating) => (rating.emotion === emotion ? { ...rating, intensity } : rating)),
     )
@@ -146,7 +149,15 @@ export default function ChallengeFlow({
       content: (
         <Stack gap="4">
           <Text color="fg.muted">Rate the same feelings again, as they are now.</Text>
-          <EmotionRatings ratings={ratings} onChange={rate} />
+          <EmotionRatings
+            ratings={ratings}
+            labelOf={
+              emotionChips.status === 'ready'
+                ? (emotion) => chipLabel(emotionChips.chips, emotion)
+                : undefined
+            }
+            onChange={rate}
+          />
         </Stack>
       ),
     },

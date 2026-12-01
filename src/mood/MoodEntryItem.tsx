@@ -2,16 +2,16 @@ import { Box, Button, chakra, Flex, Stack, Text, VisuallyHidden } from '@chakra-
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { LuPencil, LuTrash2 } from 'react-icons/lu'
 
-import { landedScrollMarginBottom, landedStyle, useJumpFocus } from '@/navigation/useJumpFocus'
+import type { ChipId } from '@/chips/types'
 
-import { emotionLabel } from './emotions'
 import { formatEntryTime, joinEmotionLabels } from './format'
-import MoodSourceLine from './MoodSourceLine'
 import { deleteMoodEntry } from './repository'
 import { INTENSITY_MAX, type MoodEntry } from './types'
 
 type MoodEntryItemProps = {
   entry: MoodEntry
+  /** The label of an emotion by its id. */
+  labelOf: (id: ChipId) => string
   /** Called after the entry has been deleted. */
   onDeleted: () => void
   /** Called when the user chooses Edit. Without it the entry has no Edit action. */
@@ -20,10 +20,6 @@ type MoodEntryItemProps = {
   editDisabled?: boolean
   /** Moves focus to the Edit action when the entry appears, after its form was closed. */
   focusEdit?: boolean
-  /** Whether this card is the one the user was sent to. It then takes focus once. */
-  jumpTarget?: boolean
-  /** Called once the card has taken focus, so the list forgets the request. */
-  onJumped?: () => void
 }
 
 const DELETE_FAILED = 'This entry could not be deleted right now. Please try again.'
@@ -31,12 +27,11 @@ const DELETE_FAILED = 'This entry could not be deleted right now. Please try aga
 /** One mood entry: each emotion with its rating, the note if any, and when it was recorded. */
 export default function MoodEntryItem({
   entry,
+  labelOf,
   onDeleted,
   onEdit,
   editDisabled = false,
   focusEdit = false,
-  jumpTarget = false,
-  onJumped,
 }: MoodEntryItemProps): ReactElement {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -44,10 +39,9 @@ export default function MoodEntryItem({
   const keepRef = useRef<HTMLButtonElement>(null)
   const deleteRef = useRef<HTMLButtonElement>(null)
   const editRef = useRef<HTMLButtonElement>(null)
-  const cardRef = useRef<HTMLLIElement>(null)
   const wasConfirming = useRef(false)
 
-  const labels = joinEmotionLabels(entry.emotions)
+  const labels = joinEmotionLabels(entry.emotions, labelOf)
   const time = formatEntryTime(entry.createdAt)
 
   // Coming back from the edit form, put focus on the Edit action so the user keeps their place.
@@ -56,8 +50,6 @@ export default function MoodEntryItem({
       editRef.current?.focus()
     }
   }, [focusEdit])
-
-  useJumpFocus(cardRef, jumpTarget, onJumped)
 
   // Focus the safe choice when the question opens, and return to Delete when it is dismissed.
   useEffect(() => {
@@ -85,25 +77,12 @@ export default function MoodEntryItem({
   }
 
   return (
-    <Box
-      as="li"
-      ref={cardRef}
-      tabIndex={-1}
-      outline="none"
-      scrollMarginTop="6"
-      scrollMarginBottom={landedScrollMarginBottom}
-      css={landedStyle}
-      bg="bg"
-      borderWidth="1px"
-      borderColor="border"
-      borderRadius="xl"
-      p="4"
-    >
+    <Box as="li" bg="bg" borderWidth="1px" borderColor="border" borderRadius="xl" p="4">
       <Stack gap="1">
         {entry.emotions.map(({ emotion, intensity }) => (
           <Flex key={emotion} justify="space-between" align="baseline" gap="3">
             <Text fontSize="lg" fontWeight="semibold" color="colorPalette.fg">
-              {emotionLabel(emotion)}
+              {labelOf(emotion)}
             </Text>
             <Text fontSize="sm" color="fg.muted">
               <VisuallyHidden>Intensity </VisuallyHidden>
@@ -117,7 +96,6 @@ export default function MoodEntryItem({
           {entry.note}
         </Text>
       ) : null}
-      {entry.source ? <MoodSourceLine source={entry.source} /> : null}
 
       {confirming ? (
         <Box mt="3" role="group" aria-label={`Delete the ${labels} entry from ${time}`}>

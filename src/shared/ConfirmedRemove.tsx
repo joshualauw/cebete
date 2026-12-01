@@ -16,6 +16,11 @@ type ConfirmedRemoveProps = {
   failedMessage: string
   /** What is reported to the console when the removal fails. */
   logMessage: string
+  /**
+   * A message of its own for a failure the user can understand, such as a refusal. It is shown
+   * instead of `failedMessage` and the failure is not logged.
+   */
+  describeError?: (error: unknown) => string | undefined
   remove: () => Promise<void>
   /** Whether the question is open. The parent decides, so only one flow is open at a time. */
   asking: boolean
@@ -41,6 +46,7 @@ export default function ConfirmedRemove({
   progressLabel,
   failedMessage,
   logMessage,
+  describeError,
   remove,
   asking,
   locked,
@@ -78,8 +84,12 @@ export default function ConfirmedRemove({
       setRemoving(false)
       onRemoved()
     } catch (error) {
-      console.error(logMessage, error)
-      setErrorMessage(failedMessage)
+      const own = describeError?.(error)
+
+      if (own === undefined) {
+        console.error(logMessage, error)
+      }
+      setErrorMessage(own ?? failedMessage)
       setRemoving(false)
     }
   }

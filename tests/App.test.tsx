@@ -61,14 +61,6 @@ describe('App sections', () => {
     expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument()
   })
 
-  it('opens straight onto the sleep log when the page is loaded at its address', async () => {
-    renderAppAt('/routine/sleep')
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
-    expect(screen.getByTestId('address')).toHaveTextContent('/routine/sleep')
-    expect(await screen.findByText(/no sleep entries yet/i)).toBeInTheDocument()
-  })
-
   it('opens straight onto the Thoughts section when the page is loaded there', async () => {
     renderAppAt('/thoughts')
 
@@ -169,14 +161,14 @@ describe('App sections', () => {
     expect(screen.queryByRole('heading', { name: 'Settings' })).not.toBeInTheDocument()
   })
 
-  it.each(['/', '/mood', '/thoughts', '/routine/sleep', '/settings', '/nowhere'])(
+  it.each(['/', '/mood', '/thoughts', '/settings', '/nowhere'])(
     'shows the bottom bar on every screen, including %s',
     (route) => {
       renderAppAt(route)
 
       const bar = screen.getByRole('navigation', { name: 'Main' })
 
-      expect(within(bar).getAllByRole('link')).toHaveLength(5)
+      expect(within(bar).getAllByRole('link')).toHaveLength(4)
     },
   )
 
@@ -205,54 +197,43 @@ describe('App sections', () => {
     expect(screen.getByTestId('address')).toHaveTextContent(/^\/$/)
   })
 
-  it('opens the sleep screen when Routine is tapped, and highlights only Routine', () => {
+  it('has no Routine item in the bar', () => {
     renderAppAt('/')
 
-    fireEvent.click(screen.getByRole('link', { name: 'Routine' }))
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
-    expect(screen.getByTestId('address')).toHaveTextContent(/^\/routine\/sleep$/)
-    expect(screen.getByRole('link', { name: 'Routine' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('link', { name: 'Mood' })).not.toHaveAttribute('aria-current')
+    expect(screen.queryByRole('link', { name: 'Routine' })).not.toBeInTheDocument()
   })
 
-  it.each(['/routine', '/routine/', '/Routine'])(
-    'sends the plain Routine address %s to the sleep screen',
-    (route) => {
-      renderAppAt(route)
-
-      expect(screen.getByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
-      expect(screen.getByTestId('address')).toHaveTextContent(/^\/routine\/sleep$/)
-      expect(screen.getByRole('link', { name: 'Routine' })).toHaveAttribute('aria-current', 'page')
-    },
-  )
-
-  it('replaces the plain Routine address, so Back goes to where the user came from', () => {
-    renderAppAt('/mood')
-
-    fireEvent.click(screen.getByRole('link', { name: 'Routine' }))
-    expect(screen.getByTestId('address')).toHaveTextContent(/^\/routine\/sleep$/)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-
-    expect(screen.getByTestId('address')).toHaveTextContent(/^\/mood$/)
-    expect(screen.getByRole('heading', { level: 1, name: 'Mood' })).toBeInTheDocument()
-  })
-
-  it('keeps the user on the sleep screen when it is opened by its own address', () => {
-    renderAppAt('/routine/sleep')
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Sleep' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Routine' })).toHaveAttribute('aria-current', 'page')
-  })
-
-  it('still sends an unknown address below Routine to the home screen', () => {
-    renderAppAt('/routine/nowhere')
+  it.each([
+    '/routine',
+    '/routine/',
+    '/Routine',
+    '/routine/sleep',
+    '/routine/movement',
+    '/routine/downtime',
+  ])('sends the old Routine address %s to the home screen', (route) => {
+    renderAppAt(route)
 
     expect(screen.getByRole('heading', { level: 1, name: 'cebete' })).toBeInTheDocument()
     expect(screen.getByTestId('address')).toHaveTextContent(/^\/$/)
   })
+
+  it('shows the emotion list directly on Manage chips, with Settings highlighted', async () => {
+    renderAppAt('/settings/chips')
+
+    expect(await screen.findByRole('region', { name: 'Emotions' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Chip lists' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Settings', current: 'page' })).toBeInTheDocument()
+  })
+
+  it.each(['/settings/chips/exercises', '/settings/chips/activities', '/settings/chips/emotions'])(
+    'sends the old Manage chips address %s to the emotion list, replacing its own history entry',
+    async (route) => {
+      renderAppAt(route)
+
+      expect(await screen.findByRole('region', { name: 'Emotions' })).toBeInTheDocument()
+      expect(screen.getByTestId('address')).toHaveTextContent(/^\/settings\/chips$/)
+    },
+  )
 
   it.each(['/nowhere', '/mood/extra', '/settings/anything/else'])(
     'sends the unknown address %s to the home screen',

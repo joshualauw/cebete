@@ -4,6 +4,7 @@ import { createBackup, serializeBackup } from '@/backup/export'
 import { parseBackup } from '@/backup/parse'
 import { restoreBackup } from '@/backup/restore'
 import type { ParsedBackup } from '@/backup/types'
+import { defaultChips } from '@/chips/defaults'
 import { db, SCHEMA_VERSION } from '@/db/db'
 import { addMoodEntry, listMoodEntries } from '@/mood/repository'
 import { backupText, currentEntry, currentTables, legacyEntry } from '@tests/helpers/backup'
@@ -21,17 +22,12 @@ function parsed(rows: readonly unknown[]): ParsedBackup {
       moodEntries: rows,
       thoughtRecords: [],
       copingItems: [],
-      sleepEntries: [],
-      movementEntries: [],
-      downtimeEntries: [],
+      chips: defaultChips(),
     },
     counts: {
       moodEntries: rows.length,
       thoughtRecords: 0,
       copingItems: 0,
-      sleepEntries: 0,
-      movementEntries: 0,
-      downtimeEntries: 0,
     },
   }
 }

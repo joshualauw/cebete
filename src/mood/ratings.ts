@@ -1,4 +1,5 @@
-import type { Emotion } from './emotions'
+import type { ChipId } from '@/chips/types'
+
 import { type EmotionRating, INTENSITY_DEFAULT, MAX_EMOTIONS } from './types'
 
 /**
@@ -7,7 +8,7 @@ import { type EmotionRating, INTENSITY_DEFAULT, MAX_EMOTIONS } from './types'
  */
 export function toggleEmotionRating(
   current: readonly EmotionRating[],
-  emotion: Emotion,
+  emotion: ChipId,
 ): readonly EmotionRating[] {
   if (current.some((rating) => rating.emotion === emotion)) {
     return current.filter((rating) => rating.emotion !== emotion)
@@ -23,7 +24,7 @@ export function toggleEmotionRating(
 /** Gives one chosen emotion a new rating and leaves the others as they are. */
 export function rateEmotion(
   current: readonly EmotionRating[],
-  emotion: Emotion,
+  emotion: ChipId,
   intensity: number,
 ): readonly EmotionRating[] {
   return current.map((rating) => (rating.emotion === emotion ? { ...rating, intensity } : rating))

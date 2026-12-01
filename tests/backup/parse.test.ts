@@ -29,9 +29,6 @@ describe('parseBackup: a valid backup', () => {
       moodEntries: 2,
       thoughtRecords: 0,
       copingItems: 0,
-      sleepEntries: 0,
-      movementEntries: 0,
-      downtimeEntries: 0,
     })
     expect(backup.tables.moodEntries).toEqual([currentEntry(1), currentEntry(2, 'sad', 7)])
   })
@@ -43,9 +40,6 @@ describe('parseBackup: a valid backup', () => {
       moodEntries: 0,
       thoughtRecords: 0,
       copingItems: 0,
-      sleepEntries: 0,
-      movementEntries: 0,
-      downtimeEntries: 0,
     })
   })
 
@@ -145,9 +139,6 @@ describe('parseBackup: versions', () => {
       moodEntries: 0,
       thoughtRecords: 0,
       copingItems: 0,
-      sleepEntries: 0,
-      movementEntries: 0,
-      downtimeEntries: 0,
     })
     expect(backup.tables.moodEntries).toEqual([])
   })
@@ -179,10 +170,7 @@ describe('parseBackup: damaged backups', () => {
     ['without an id', { emotions: [{ emotion: 'calm', intensity: 4 }], createdAt: 1 }],
     ['without a time', { id: 1, emotions: [{ emotion: 'calm', intensity: 4 }] }],
     ['with no emotions', { id: 1, emotions: [], createdAt: 1 }],
-    [
-      'with an unknown emotion',
-      { id: 1, emotions: [{ emotion: 'bogus', intensity: 4 }], createdAt: 1 },
-    ],
+    ['with a blank emotion', { id: 1, emotions: [{ emotion: '  ', intensity: 4 }], createdAt: 1 }],
     [
       'with a rating out of range',
       { id: 1, emotions: [{ emotion: 'calm', intensity: 40 }], createdAt: 1 },

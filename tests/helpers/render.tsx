@@ -1,5 +1,5 @@
 import { ChakraProvider } from '@chakra-ui/react'
-import { render, type RenderResult } from '@testing-library/react'
+import { render, type RenderResult, screen, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { type InitialEntry, MemoryRouter } from 'react-router'
 
@@ -16,4 +16,38 @@ export function renderWithProviders(ui: ReactElement, route: InitialEntry = '/')
       <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
     </ChakraProvider>,
   )
+}
+
+/**
+ * Renders a form that offers chips and waits until they have been read from storage, since the
+ * picker is empty for a moment first. `role` is how the picker's chips are exposed: checkboxes
+ * when several can be chosen, radio buttons when only one can.
+ */
+export async function renderWithChips(
+  ui: ReactElement,
+  role: 'checkbox' | 'radio',
+  route: InitialEntry = '/',
+): Promise<RenderResult> {
+  const result = renderWithProviders(ui, route)
+  const picker = await screen.findByRole('group', { name: /what did you do/i })
+
+  await within(picker).findAllByRole(role)
+
+  return result
+}
+
+/**
+ * Renders a form that offers emotions and waits until they have been read from storage, since
+ * the picker is empty for a moment first.
+ */
+export async function renderWithEmotions(
+  ui: ReactElement,
+  route: InitialEntry = '/',
+): Promise<RenderResult> {
+  const result = renderWithProviders(ui, route)
+  const picker = await screen.findByRole('group', { name: /how are you feeling/i })
+
+  await within(picker).findAllByRole('checkbox')
+
+  return result
 }

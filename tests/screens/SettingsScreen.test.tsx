@@ -44,3 +44,31 @@ describe('SettingsScreen', () => {
     expect(within(backup).getByRole('button', { name: 'Import backup' })).toBeInTheDocument()
   })
 })
+
+describe('SettingsScreen: Manage chips', () => {
+  it('offers a Manage chips link, in a Chips section between Backup and About', () => {
+    renderWithProviders(<SettingsScreen />)
+
+    const chips = screen.getByRole('region', { name: 'Chips' })
+    const backup = screen.getByRole('region', { name: 'Backup' })
+    const about = screen.getByRole('region', { name: 'About' })
+
+    expect(within(chips).getByRole('link', { name: 'Manage chips' })).toHaveAttribute(
+      'href',
+      '/settings/chips',
+    )
+    expect(backup.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(chips.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('SettingsScreen: the Chips entry wording', () => {
+  it('speaks of archiving, not hiding', () => {
+    renderWithProviders(<SettingsScreen />)
+
+    const chips = screen.getByRole('region', { name: 'Chips' })
+
+    expect(within(chips).getByText(/reorder or archive the emotions/i)).toBeVisible()
+    expect(chips.textContent).not.toMatch(/\bhid(e|den|ing)\b/i)
+  })
+})

@@ -31,8 +31,8 @@ function type(label: string, text: string): void {
   fireEvent.change(screen.getByLabelText(label), { target: { value: text } })
 }
 
-function choose(label: string): void {
-  fireEvent.click(screen.getByRole('checkbox', { name: label }))
+async function choose(label: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('checkbox', { name: label }))
 }
 
 function heading(): HTMLElement {
@@ -51,12 +51,12 @@ function timeField(): HTMLInputElement {
   return field
 }
 
-function goToTime(): void {
+async function goToTime(): Promise<void> {
   type('What was happening?', 'Team meeting')
   advance()
-  choose('Anxious')
-  choose('Sad')
-  fireEvent.change(screen.getByRole('slider', { name: 'Anxious intensity' }), {
+  await choose('Anxious')
+  await choose('Sad')
+  fireEvent.change(await screen.findByRole('slider', { name: 'Anxious intensity' }), {
     target: { value: '8' },
   })
   advance()
@@ -84,7 +84,7 @@ describe('ThoughtRecordFlow: the steps', () => {
     expect(heading()).toHaveFocus()
   })
 
-  it('asks one question per screen, in order, and moves focus to each step', () => {
+  it('asks one question per screen, in order, and moves focus to each step', async () => {
     openFlow()
 
     const expected = [
@@ -96,14 +96,14 @@ describe('ThoughtRecordFlow: the steps', () => {
       ['When it happened', 'Date and time'],
     ] as const
 
-    expected.forEach(([title, question], index) => {
+    for (const [index, [title, question]] of expected.entries()) {
       expect(heading()).toHaveTextContent(title)
       expect(heading()).toHaveFocus()
       expect(screen.getByText(`New record · Step ${String(index + 1)} of 6`)).toBeInTheDocument()
       expect(screen.getAllByText(question).length).toBeGreaterThan(0)
 
       if (index === 1) {
-        choose('Calm')
+        await choose('Calm')
       }
       if (index === 3) {
         type('What went through your mind?', 'x')
@@ -111,10 +111,10 @@ describe('ThoughtRecordFlow: the steps', () => {
       if (index < expected.length - 1) {
         advance()
       }
-    })
+    }
   })
 
-  it('offers Skip on the optional steps while they are empty, and Next once they have text', () => {
+  it('offers Skip on the optional steps while they are empty, and Next once they have text', async () => {
     openFlow()
 
     expect(screen.getByRole('button', { name: 'Skip' })).toBeEnabled()
@@ -126,14 +126,14 @@ describe('ThoughtRecordFlow: the steps', () => {
 
     type('What was happening?', '')
     advance()
-    choose('Calm')
+    await choose('Calm')
     advance()
 
     expect(heading()).toHaveTextContent('What you did')
     expect(screen.getByRole('button', { name: 'Skip' })).toBeEnabled()
   })
 
-  it('does not let the feelings step be skipped, and says why', () => {
+  it('does not let the feelings step be skipped, and says why', async () => {
     openFlow()
     advance()
 
@@ -143,15 +143,15 @@ describe('ThoughtRecordFlow: the steps', () => {
       'Choose how you felt to continue.',
     )
 
-    choose('Calm')
+    await choose('Calm')
 
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
   })
 
-  it('does not let the thought step be passed until a thought is written', () => {
+  it('does not let the thought step be passed until a thought is written', async () => {
     openFlow()
     advance()
-    choose('Calm')
+    await choose('Calm')
     advance()
     advance()
 
@@ -167,29 +167,29 @@ describe('ThoughtRecordFlow: the steps', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
   })
 
-  it('has no Back on the first step, and Back keeps what was typed and chosen', () => {
+  it('has no Back on the first step, and Back keeps what was typed and chosen', async () => {
     openFlow()
 
     expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
 
     type('What was happening?', 'kept text')
     advance()
-    choose('Sad')
+    await choose('Sad')
     advance()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
 
     expect(heading()).toHaveTextContent('Your feelings')
-    expect(screen.getByRole('checkbox', { name: 'Sad' })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Sad' })).toBeChecked()
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
 
     expect(screen.getByLabelText('What was happening?')).toHaveValue('kept text')
   })
 
-  it('starts the belief at 5 and the date and time at the current moment', () => {
+  it('starts the belief at 5 and the date and time at the current moment', async () => {
     openFlow()
     advance()
-    choose('Calm')
+    await choose('Calm')
     advance()
     advance()
     type('What went through your mind?', 'x')
@@ -206,7 +206,7 @@ describe('ThoughtRecordFlow: the steps', () => {
 describe('ThoughtRecordFlow: saving', () => {
   it('saves everything entered, closes, shows the record at the top, and returns focus to New', async () => {
     openFlow()
-    goToTime()
+    await goToTime()
     save()
 
     await waitFor(() => {
@@ -237,7 +237,7 @@ describe('ThoughtRecordFlow: saving', () => {
   it('leaves out the optional answers that were skipped', async () => {
     openFlow()
     advance()
-    choose('Calm')
+    await choose('Calm')
     advance()
     advance()
     type('What went through your mind?', 'just this')
@@ -256,7 +256,7 @@ describe('ThoughtRecordFlow: saving', () => {
 
   it('stamps the exact moment of saving when the time is left alone, even after a while', async () => {
     openFlow()
-    goToTime()
+    await goToTime()
     vi.spyOn(Date, 'now').mockReturnValue(SAVED_AT)
     save()
 
@@ -268,7 +268,7 @@ describe('ThoughtRecordFlow: saving', () => {
 
   it('keeps a time the user chose', async () => {
     openFlow()
-    goToTime()
+    await goToTime()
     fireEvent.change(timeField(), { target: { value: '2026-06-09T08:15' } })
     save()
 
@@ -287,7 +287,7 @@ describe('ThoughtRecordFlow: saving', () => {
     'refuses %s, stays open, keeps what was typed, and saves nothing',
     async (_name, value, message) => {
       openFlow()
-      goToTime()
+      await goToTime()
       fireEvent.change(timeField(), { target: { value } })
       save()
 
@@ -307,7 +307,7 @@ describe('ThoughtRecordFlow: saving', () => {
 
     vi.spyOn(db.thoughtRecords, 'add').mockRejectedValue(new Error('storage unavailable'))
     openFlow()
-    goToTime()
+    await goToTime()
     save()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be saved/i)
@@ -325,7 +325,7 @@ describe('ThoughtRecordFlow: saving', () => {
     const add = vi.spyOn(db.thoughtRecords, 'add')
 
     openFlow()
-    goToTime()
+    await goToTime()
 
     const button = screen.getByRole('button', { name: 'Save' })
 
@@ -359,17 +359,17 @@ describe('ThoughtRecordFlow: closing', () => {
     expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus()
   })
 
-  it('returns to the same step with everything kept when the user chooses Keep editing', () => {
+  it('returns to the same step with everything kept when the user chooses Keep editing', async () => {
     openFlow()
     type('What was happening?', 'still here')
     advance()
-    choose('Calm')
+    await choose('Calm')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
 
     expect(heading()).toHaveTextContent('Your feelings')
     expect(heading()).toHaveFocus()
-    expect(screen.getByRole('checkbox', { name: 'Calm' })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Calm' })).toBeChecked()
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
 
@@ -378,7 +378,7 @@ describe('ThoughtRecordFlow: closing', () => {
 
   it('discards, saving nothing, and returns focus to the New button, when the user confirms', async () => {
     openFlow()
-    goToTime()
+    await goToTime()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, discard' }))
 
@@ -388,10 +388,10 @@ describe('ThoughtRecordFlow: closing', () => {
     })
   })
 
-  it('asks before closing even when only a feeling was chosen', () => {
+  it('asks before closing even when only a feeling was chosen', async () => {
     openFlow()
     advance()
-    choose('Calm')
+    await choose('Calm')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(heading()).toHaveTextContent('Discard this record?')

@@ -2,7 +2,7 @@ import { Box, Button, chakra, Flex, Heading, Stack, Text, VisuallyHidden } from 
 import { type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react'
 import { LuPencil } from 'react-icons/lu'
 
-import { emotionLabel } from '@/mood/emotions'
+import type { ChipId } from '@/chips/types'
 import { formatEntryTime } from '@/mood/format'
 import { INTENSITY_MAX } from '@/mood/types'
 
@@ -40,6 +40,8 @@ function Card({ title, children }: CardProps): ReactElement {
 
 type ThoughtSectionProps = {
   record: ThoughtRecord
+  /** The label of an emotion by its id, or nothing until the names are known. */
+  labelOf: ((id: ChipId) => string) | undefined
   /** Opens the edit. Without it the section offers no Edit. */
   onEdit?: () => void
   /** Switches Edit off, for example while another flow is open. */
@@ -51,6 +53,7 @@ type ThoughtSectionProps = {
 /** The record as it was captured. A part the record does not have is left out. */
 export function ThoughtSection({
   record,
+  labelOf,
   onEdit,
   locked = false,
   focusEdit = false,
@@ -79,9 +82,9 @@ export function ThoughtSection({
         <Text fontSize="sm" color="fg.muted">
           How you felt
         </Text>
-        {record.emotions.map(({ emotion, intensity }) => (
+        {(labelOf === undefined ? [] : record.emotions).map(({ emotion, intensity }) => (
           <Flex key={emotion} justify="space-between" align="baseline" gap="3">
-            <Text>{emotionLabel(emotion)}</Text>
+            <Text>{labelOf?.(emotion) ?? emotion}</Text>
             <Text fontSize="sm" color="fg.muted">
               <VisuallyHidden>Intensity </VisuallyHidden>
               {intensity}/{INTENSITY_MAX}
@@ -117,6 +120,8 @@ export function ThoughtSection({
 
 type ChallengeSectionProps = {
   record: ThoughtRecord
+  /** The label of an emotion by its id, or nothing until the names are known. */
+  labelOf: ((id: ChipId) => string) | undefined
   /** Opens the challenge, or its revision. Without it the section offers no action. */
   onChallenge?: () => void
   /** Switches the action off, for example while another flow is open. */
@@ -128,6 +133,7 @@ type ChallengeSectionProps = {
 /** What the user found when they challenged the thought, or a gentle prompt to do so. */
 export function ChallengeSection({
   record,
+  labelOf,
   onChallenge,
   locked = false,
   focusAction = false,
@@ -143,7 +149,7 @@ export function ChallengeSection({
   return (
     <Card title="Challenge">
       {record.challenge ? (
-        <ChallengeDetails record={record} challenge={record.challenge} />
+        <ChallengeDetails record={record} challenge={record.challenge} labelOf={labelOf} />
       ) : (
         <Text color="fg.muted">
           This thought has not been challenged yet. When you feel calmer, look at the evidence and

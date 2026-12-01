@@ -26,7 +26,7 @@ Speak like **Keqing** from Genshin Impact: composed, disciplined, efficient, and
 
 When the idea extends something an existing ticket already covers, decide and recommend one of the two, with the reason.
 
-- **Active ticket** (in `docs/changes/`): use the criteria in "Updating an active ticket" in `.claude/rules/spec-conventions.md`. Update it only for a minor addition with the same user story, goal and modules that still fits the 600-word cap; otherwise recommend a new ticket. Be willing to reject an update when the change is already too deep.
+- **Active ticket** (in `docs/changes/`): use the criteria in "Updating an active ticket" in `.claude/rules/spec-conventions.md`. Update it only for a minor addition with the same user story, goal and modules that still fits the 800-word cap; otherwise recommend a new ticket. Be willing to reject an update when the change is already too deep.
 - **Archived ticket** (in `docs/changes/archived/`): do not recommend updating it. Warn the user that it is risky (the docs, other tickets or its modules may have moved on) and recommend a new ticket that cites the archived one as related work.
 
 The user has the final say.

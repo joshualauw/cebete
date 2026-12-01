@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { InitialEntry } from 'react-router'
 
@@ -40,7 +40,7 @@ describe('MoodScreen: opened by a quick action', () => {
     renderMood(REQUESTED)
 
     expect(screen.getByRole('heading', { name: 'New entry' })).toBeInTheDocument()
-    expect(await screen.findByText('Hopeful')).toBeInTheDocument()
+    expect(await within(await screen.findByRole('listitem')).findByText('Hopeful')).toBeVisible()
   })
 
   it('has the form ready even while the list is still loading', () => {
@@ -76,7 +76,7 @@ describe('MoodScreen: opened by a quick action', () => {
   it('saves an entry exactly as when the form was opened by hand', async () => {
     renderMood(REQUESTED)
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Calm' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Calm' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Calm')).toBeInTheDocument()

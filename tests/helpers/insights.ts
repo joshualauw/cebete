@@ -1,4 +1,4 @@
-import type { Emotion } from '@/mood/emotions'
+import type { ChipId } from '@/chips/types'
 import type { MoodEntry } from '@/mood/types'
 import type { ThoughtChallenge, ThoughtRecord, ThoughtTest } from '@/thoughts/types'
 
@@ -16,7 +16,7 @@ export function localMoment(
 /** A mood entry that names the given emotions, all rated the same. */
 export function moodEntryAt(
   createdAt: number,
-  names: readonly Emotion[],
+  names: readonly ChipId[],
   id = createdAt,
 ): MoodEntry {
   return { id, createdAt, emotions: names.map((emotion) => ({ emotion, intensity: 5 })) }
@@ -78,7 +78,7 @@ export function thoughtWith(
 /** A thought record that names the given emotions, all rated the same. */
 export function thoughtRecordAt(
   createdAt: number,
-  names: readonly Emotion[],
+  names: readonly ChipId[],
   id = createdAt,
 ): ThoughtRecord {
   return {

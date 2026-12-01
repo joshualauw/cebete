@@ -65,8 +65,8 @@ function type(label: string, text: string): void {
   fireEvent.change(screen.getByLabelText(label), { target: { value: text } })
 }
 
-function slider(label: string, value: number): void {
-  fireEvent.change(screen.getByLabelText(label), { target: { value: String(value) } })
+async function slider(label: string, value: number): Promise<void> {
+  fireEvent.change(await screen.findByLabelText(label), { target: { value: String(value) } })
 }
 
 async function openChallenge(id = firstId): Promise<void> {
@@ -136,9 +136,9 @@ describe('the challenge flow', () => {
       ['How you feel now', 'Anxious intensity'],
     ] as const
 
-    expected.forEach(([title, question], index) => {
+    for (const [index, [title, question]] of expected.entries()) {
       expect(heading()).toHaveTextContent(title)
-      expect(screen.getAllByLabelText(question).length).toBeGreaterThan(0)
+      expect((await screen.findAllByLabelText(question)).length).toBeGreaterThan(0)
 
       if (index === 2) {
         type('What would be a more balanced thought?', 'I can cope')
@@ -146,7 +146,7 @@ describe('the challenge flow', () => {
       if (index < expected.length - 1) {
         advance()
       }
-    })
+    }
   })
 
   it('lets the two evidence steps be skipped, and requires the balanced thought', async () => {
@@ -183,8 +183,8 @@ describe('the challenge flow', () => {
 
     advance()
 
-    expect(screen.getByLabelText('Anxious intensity')).toHaveValue('8')
-    expect(screen.getByLabelText('Sad intensity')).toHaveValue('5')
+    expect(await screen.findByLabelText('Anxious intensity')).toHaveValue('8')
+    expect(await screen.findByLabelText('Sad intensity')).toHaveValue('5')
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 })
@@ -251,10 +251,10 @@ describe('saving a challenge', () => {
     advance()
     type('What would be a more balanced thought?', 'I can cope')
     advance()
-    slider(BELIEF_LABEL, 4)
+    await slider(BELIEF_LABEL, 4)
     advance()
-    slider('Anxious intensity', 3)
-    slider('Sad intensity', 2)
+    await slider('Anxious intensity', 3)
+    await slider('Sad intensity', 2)
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await closed()
   }
@@ -266,7 +266,7 @@ describe('saving a challenge', () => {
     const part = within(challengePart())
 
     expect(await part.findByText('I can cope')).toBeInTheDocument()
-    expect(part.getByText('From 9 to 4 out of 10')).toBeInTheDocument()
+    expect(await part.findByText('From 9 to 4 out of 10')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Challenge this thought' })).not.toBeInTheDocument()
   })
 

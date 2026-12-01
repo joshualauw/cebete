@@ -2,11 +2,11 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { db } from '@/db/db'
-import { emotions } from '@/mood/emotions'
 import MoodForm from '@/mood/MoodForm'
 import { listMoodEntries } from '@/mood/repository'
 import { INTENSITY_DEFAULT, MAX_EMOTIONS, NOTE_MAX_LENGTH } from '@/mood/types'
-import { renderWithProviders } from '@tests/helpers/render'
+import { defaultEmotionChips } from '@tests/helpers/chips'
+import { renderWithEmotions } from '@tests/helpers/render'
 
 function choose(label: string): void {
   fireEvent.click(screen.getByRole('checkbox', { name: label }))
@@ -35,17 +35,17 @@ beforeEach(async () => {
 })
 
 describe('MoodForm: choosing emotions', () => {
-  it('offers every emotion, with none chosen to begin with', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('offers every emotion, with none chosen to begin with', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
-    expect(screen.getAllByRole('checkbox')).toHaveLength(emotions.length)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(defaultEmotionChips().length)
     for (const box of screen.getAllByRole('checkbox')) {
       expect(box).not.toBeChecked()
     }
   })
 
-  it('lets several emotions be chosen at once', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('lets several emotions be chosen at once', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Anxious')
     choose('Hopeful')
@@ -54,8 +54,8 @@ describe('MoodForm: choosing emotions', () => {
     expect(screen.getByRole('checkbox', { name: 'Hopeful' })).toBeChecked()
   })
 
-  it('removes an emotion when it is tapped again', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('removes an emotion when it is tapped again', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Anxious')
     choose('Anxious')
@@ -63,8 +63,8 @@ describe('MoodForm: choosing emotions', () => {
     expect(screen.getByRole('checkbox', { name: 'Anxious' })).not.toBeChecked()
   })
 
-  it('does not let a fourth emotion be added, and says why', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('does not let a fourth emotion be added, and says why', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Calm')
     choose('Happy')
@@ -77,8 +77,8 @@ describe('MoodForm: choosing emotions', () => {
     expect(screen.getByText(/most you can choose/i)).toBeInTheDocument()
   })
 
-  it('frees the others again once one is removed', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('frees the others again once one is removed', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Calm')
     choose('Happy')
@@ -95,14 +95,14 @@ describe('MoodForm: choosing emotions', () => {
 })
 
 describe('MoodForm: a rating for each emotion', () => {
-  it('shows no rating until an emotion is chosen', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('shows no rating until an emotion is chosen', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     expect(screen.queryAllByRole('slider')).toHaveLength(0)
   })
 
-  it('shows one rating per chosen emotion, in the order chosen, each starting in the middle', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('shows one rating per chosen emotion, in the order chosen, each starting in the middle', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Sad')
     choose('Anxious')
@@ -121,8 +121,8 @@ describe('MoodForm: a rating for each emotion', () => {
     expect(screen.getAllByText('5/10')).toHaveLength(2)
   })
 
-  it('lets each rating change without touching the others', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('lets each rating change without touching the others', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Sad')
     choose('Anxious')
@@ -135,8 +135,8 @@ describe('MoodForm: a rating for each emotion', () => {
     expect(screen.getByText('8/10')).toBeInTheDocument()
   })
 
-  it('drops the rating of a removed emotion, and starts fresh when it is chosen again', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('drops the rating of a removed emotion, and starts fresh when it is chosen again', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Anxious')
     rate('Anxious', 9)
@@ -149,8 +149,8 @@ describe('MoodForm: a rating for each emotion', () => {
     expect(screen.getByRole('slider', { name: 'Anxious intensity' })).toHaveValue('5')
   })
 
-  it('keeps the other ratings when one emotion is removed', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('keeps the other ratings when one emotion is removed', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Sad')
     choose('Anxious')
@@ -162,8 +162,8 @@ describe('MoodForm: a rating for each emotion', () => {
     expect(screen.getAllByRole('slider')).toHaveLength(1)
   })
 
-  it('says each rating in words as well as numbers', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('says each rating in words as well as numbers', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Sad')
     rate('Sad', 3)
@@ -176,8 +176,8 @@ describe('MoodForm: a rating for each emotion', () => {
 })
 
 describe('MoodForm: the note and focus', () => {
-  it('has an optional note with a visible length limit', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('has an optional note with a visible length limit', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     const note = screen.getByRole('textbox', { name: 'Note (optional)' })
 
@@ -189,16 +189,16 @@ describe('MoodForm: the note and focus', () => {
     expect(screen.getByText(`9/${String(NOTE_MAX_LENGTH)}`)).toBeInTheDocument()
   })
 
-  it('moves focus into the form when it opens', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('moves focus into the form when it opens', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     expect(screen.getByRole('heading', { name: 'New entry' })).toHaveFocus()
   })
 })
 
 describe('MoodForm: Save', () => {
-  it('is unavailable until an emotion is chosen, and says why', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('is unavailable until an emotion is chosen, and says why', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(screen.getByText(/choose how you feel/i)).toBeInTheDocument()
@@ -209,8 +209,8 @@ describe('MoodForm: Save', () => {
     expect(screen.queryByText(/choose how you feel/i)).not.toBeInTheDocument()
   })
 
-  it('is unavailable again if the only emotion is removed', () => {
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+  it('is unavailable again if the only emotion is removed', async () => {
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     choose('Calm')
     choose('Calm')
@@ -220,7 +220,7 @@ describe('MoodForm: Save', () => {
 
   it('saves every chosen emotion with its own rating, in the order chosen, and the note', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MoodForm onDone={onDone} />)
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
 
     choose('Anxious')
     choose('Hopeful')
@@ -248,7 +248,7 @@ describe('MoodForm: Save', () => {
 
   it('does not save an emotion that was removed', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MoodForm onDone={onDone} />)
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
 
     choose('Anxious')
     choose('Hopeful')
@@ -267,7 +267,7 @@ describe('MoodForm: Save', () => {
 
   it('saves the starting rating when the slider is left alone', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MoodForm onDone={onDone} />)
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
 
     choose('Calm')
     save()
@@ -283,7 +283,7 @@ describe('MoodForm: Save', () => {
 
   it.each([0, 10])('can save the boundary rating %i', async (intensity) => {
     const onDone = vi.fn()
-    renderWithProviders(<MoodForm onDone={onDone} />)
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
 
     choose('Tired')
     rate('Tired', intensity)
@@ -298,7 +298,7 @@ describe('MoodForm: Save', () => {
 
   it('leaves a blank note out instead of saving it', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MoodForm onDone={onDone} />)
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
 
     choose('Calm')
     typeNote('   ')
@@ -315,7 +315,7 @@ describe('MoodForm: Save', () => {
 
   it('saves only once when Save is pressed twice in a row', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MoodForm onDone={onDone} />)
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
 
     choose('Calm')
     // A double tap hits the same button twice. Once saving starts it is disabled.
@@ -334,7 +334,7 @@ describe('MoodForm: Save', () => {
 describe('MoodForm: Cancel', () => {
   it('closes the form and saves nothing', async () => {
     const onDone = vi.fn()
-    renderWithProviders(<MoodForm onDone={onDone} />)
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
 
     choose('Sad')
     choose('Calm')

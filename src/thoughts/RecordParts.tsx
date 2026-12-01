@@ -1,7 +1,7 @@
 import { Box, chakra, Flex, Stack, Text, VisuallyHidden } from '@chakra-ui/react'
 import type { ReactElement } from 'react'
 
-import { emotionLabel } from '@/mood/emotions'
+import type { ChipId } from '@/chips/types'
 import { formatEntryDate } from '@/mood/format'
 import { INTENSITY_MAX } from '@/mood/types'
 
@@ -68,10 +68,16 @@ export function DatedLine({ label, at }: DatedLineProps): ReactElement {
 type ChallengeDetailsProps = {
   record: ThoughtRecord
   challenge: ThoughtChallenge
+  /** The label of an emotion by its id, or nothing until the names are known. */
+  labelOf: ((id: ChipId) => string) | undefined
 }
 
 /** What a challenge says: the evidence, the balanced thought, and how the ratings changed. */
-export function ChallengeDetails({ record, challenge }: ChallengeDetailsProps): ReactElement {
+export function ChallengeDetails({
+  record,
+  challenge,
+  labelOf,
+}: ChallengeDetailsProps): ReactElement {
   return (
     <>
       {challenge.challengedAt === undefined ? null : (
@@ -95,10 +101,10 @@ export function ChallengeDetails({ record, challenge }: ChallengeDetailsProps): 
           now={challenge.belief}
           max={BELIEF_MAX}
         />
-        {record.emotions.map(({ emotion, intensity }) => (
+        {(labelOf === undefined ? [] : record.emotions).map(({ emotion, intensity }) => (
           <Change
             key={emotion}
-            label={emotionLabel(emotion)}
+            label={labelOf?.(emotion) ?? emotion}
             before={intensity}
             now={
               challenge.emotions.find((rated) => rated.emotion === emotion)?.intensity ?? intensity

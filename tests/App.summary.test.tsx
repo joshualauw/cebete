@@ -32,7 +32,7 @@ describe('the summary on Home, in the whole app', () => {
     await screen.findByText(/not enough yet/i)
 
     fireEvent.click(screen.getByRole('link', { name: 'Log how I feel' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Calm' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Calm' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText('Calm')
     fireEvent.click(within(bar()).getByRole('link', { name: 'Home' }))

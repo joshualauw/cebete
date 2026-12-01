@@ -47,15 +47,13 @@ describe('CebeteDb', () => {
     expect(testDb.verno).toBe(SCHEMA_VERSION)
   })
 
-  it('has tables for mood, thoughts, coping, sleep, movement and downtime, and no others yet', async () => {
+  it('has tables for mood, thoughts, coping and chips, and none for the removed routine entries', async () => {
     const testDb = await openTestDb()
 
     expect(testDb.tables.map((table) => table.name).sort()).toEqual([
+      'chips',
       'copingItems',
-      'downtimeEntries',
       'moodEntries',
-      'movementEntries',
-      'sleepEntries',
       'thoughtRecords',
     ])
   })
@@ -80,11 +78,9 @@ describe('CebeteDb', () => {
 
     expect(upgraded.verno).toBe(SCHEMA_VERSION)
     expect(upgraded.tables.map((table) => table.name).sort()).toEqual([
+      'chips',
       'copingItems',
-      'downtimeEntries',
       'moodEntries',
-      'movementEntries',
-      'sleepEntries',
       'thoughtRecords',
     ])
 
@@ -178,7 +174,7 @@ describe('CebeteDb: upgrading entries saved by the previous version', () => {
   it('never stops the app from opening because of a damaged row, and keeps that row', async () => {
     const damaged = [
       { intensity: 40, createdAt: 10 },
-      { emotion: 'bogus', intensity: 50, createdAt: 11 },
+      { emotion: '', intensity: 50, createdAt: 11 },
       { emotion: 'calm', intensity: 'high', createdAt: 12 },
       { emotion: 'calm', createdAt: 13 },
     ]
@@ -282,7 +278,7 @@ describe('CebeteDb: upgrading a database made by version 4', () => {
 })
 
 describe('CebeteDb: upgrading a database made by version 5', () => {
-  it('keeps everything stored and adds an empty sleep table', async () => {
+  it('keeps everything that is still stored', async () => {
     const name = testDbName()
     const old = new Dexie(name)
 
@@ -309,15 +305,11 @@ describe('CebeteDb: upgrading a database made by version 5', () => {
     expect(upgraded.verno).toBe(SCHEMA_VERSION)
     expect(await upgraded.moodEntries.count()).toBe(1)
     expect(await upgraded.copingItems.count()).toBe(1)
-    expect(await upgraded.sleepEntries.count()).toBe(0)
-
-    await upgraded.sleepEntries.add({ bedTime: 1, wakeTime: 2 })
-    expect(await upgraded.sleepEntries.count()).toBe(1)
   })
 })
 
 describe('CebeteDb: upgrading a database made by version 6', () => {
-  it('keeps everything stored and adds an empty movement table', async () => {
+  it('keeps what is still stored and drops the sleep entries', async () => {
     const name = testDbName()
     const old = new Dexie(name)
 
@@ -343,16 +335,12 @@ describe('CebeteDb: upgrading a database made by version 6', () => {
     const upgraded = await openTestDb(name)
 
     expect(upgraded.verno).toBe(SCHEMA_VERSION)
-    expect(await upgraded.sleepEntries.count()).toBe(1)
-    expect(await upgraded.movementEntries.count()).toBe(0)
-
-    await upgraded.movementEntries.add({ movedAt: 1, exercises: ['jogging'] })
-    expect(await upgraded.movementEntries.count()).toBe(1)
+    expect(upgraded.tables.map((table) => table.name)).not.toContain('sleepEntries')
   })
 })
 
 describe('CebeteDb: upgrading a database made by version 7', () => {
-  it('keeps everything stored and adds an empty downtime table', async () => {
+  it('keeps what is still stored and drops the movement entries', async () => {
     const name = testDbName()
     const old = new Dexie(name)
 
@@ -385,10 +373,6 @@ describe('CebeteDb: upgrading a database made by version 7', () => {
     const upgraded = await openTestDb(name)
 
     expect(upgraded.verno).toBe(SCHEMA_VERSION)
-    expect(await upgraded.movementEntries.count()).toBe(1)
-    expect(await upgraded.downtimeEntries.count()).toBe(0)
-
-    await upgraded.downtimeEntries.add({ doneAt: 1, activity: 'reading', minutes: 30 })
-    expect(await upgraded.downtimeEntries.count()).toBe(1)
+    expect(upgraded.tables.map((table) => table.name)).not.toContain('movementEntries')
   })
 })

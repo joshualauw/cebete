@@ -108,8 +108,16 @@ describe('validateNewMoodEntry: rejected entries', () => {
     expect(rejectedField({ emotions })).toBe('emotions')
   })
 
-  it.each([undefined, null, '', 'bogus', 'CALM', 5])('rejects the emotion %j', (emotion) => {
+  it.each([undefined, null, '', '   ', 5])('rejects the emotion %j', (emotion) => {
     expect(rejectedField({ emotions: [{ emotion, intensity: 5 }] })).toBe('emotions')
+  })
+
+  // Whether a name is a real, offered emotion chip is checked when the entry is saved, since that
+  // needs the stored chips.
+  it.each(['bogus', 'CALM', 'a1b2c3d4'])('accepts %j as the shape of an emotion', (emotion) => {
+    expect(validateNewMoodEntry({ emotions: [{ emotion, intensity: 5 }] }).emotions).toEqual([
+      { emotion, intensity: 5 },
+    ])
   })
 
   it.each([undefined, null, 'calm', 5])(
@@ -152,9 +160,7 @@ describe('validateNewMoodEntry: rejected entries', () => {
 
   it('reports the emotions first when several things are wrong', () => {
     expect(rejectedField({ emotions: [], note: 5 })).toBe('emotions')
-    expect(rejectedField({ emotions: [{ emotion: 'bogus', intensity: 500 }], note: 5 })).toBe(
-      'emotions',
-    )
+    expect(rejectedField({ emotions: [{ emotion: '', intensity: 500 }], note: 5 })).toBe('emotions')
   })
 
   it('explains the problem in plain words', () => {

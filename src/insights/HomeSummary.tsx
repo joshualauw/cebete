@@ -1,6 +1,8 @@
 import { Box, Heading, Stack, Text } from '@chakra-ui/react'
 import { type ReactElement, useId, useState } from 'react'
 
+import { chipLabel } from '@/chips/choices'
+
 import { beliefChanges } from './beliefChange'
 import BeliefChangeBlock from './BeliefChangeBlock'
 import EmotionBars from './EmotionBars'
@@ -35,7 +37,13 @@ export default function HomeSummary(): ReactElement | null {
     )
   }
 
-  const summary = summarize({ entries: data.entries, records: data.records, days, now })
+  const summary = summarize({
+    entries: data.entries,
+    records: data.records,
+    days,
+    now,
+    order: data.emotions.map((chip) => chip.id),
+  })
   const belief = beliefChanges({ records: data.records, days, now })
   const nothing = summary.moodEntries === 0 && summary.thoughtRecords === 0
 
@@ -68,7 +76,10 @@ export default function HomeSummary(): ReactElement | null {
             <Heading as="h3" size="md">
               Named most often
             </Heading>
-            <EmotionBars counts={summary.topEmotions} />
+            <EmotionBars
+              counts={summary.topEmotions}
+              labelOf={(id) => chipLabel(data.emotions, id)}
+            />
           </Stack>
         )}
         {/* Always shown: a thought from before the range can have been challenged inside it. */}

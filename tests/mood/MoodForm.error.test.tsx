@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import MoodForm from '@/mood/MoodForm'
 import { addMoodEntry } from '@/mood/repository'
 import { InvalidMoodEntryError } from '@/mood/validation'
-import { renderWithProviders } from '@tests/helpers/render'
+import { renderWithEmotions } from '@tests/helpers/render'
 
 // Replace the real save, so the tests can make it fail the way a blocked storage would.
 vi.mock('@/mood/repository', () => ({ addMoodEntry: vi.fn() }))
@@ -39,7 +39,7 @@ describe('MoodForm: when saving fails', () => {
     const report = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     saveFn.mockRejectedValueOnce(new Error('storage unavailable'))
     const onDone = vi.fn()
-    renderWithProviders(<MoodForm onDone={onDone} />)
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
 
     fillForm()
     save()
@@ -66,7 +66,7 @@ describe('MoodForm: when saving fails', () => {
       createdAt: 1,
     })
     const onDone = vi.fn()
-    renderWithProviders(<MoodForm onDone={onDone} />)
+    await renderWithEmotions(<MoodForm onDone={onDone} />)
 
     fillForm()
     save()
@@ -85,7 +85,7 @@ describe('MoodForm: when saving fails', () => {
   it('passes along exactly what the user chose, in the order chosen', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     saveFn.mockRejectedValueOnce(new Error('storage unavailable'))
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     fillForm()
     save()
@@ -105,7 +105,7 @@ describe('MoodForm: when saving fails', () => {
     saveFn.mockRejectedValueOnce(
       new InvalidMoodEntryError('note', 'The note can be at most 500 characters.'),
     )
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     fillForm()
     save()
@@ -121,7 +121,7 @@ describe('MoodForm: when saving fails', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     saveFn.mockRejectedValueOnce(new Error('storage unavailable'))
     saveFn.mockReturnValueOnce(new Promise(() => undefined))
-    renderWithProviders(<MoodForm onDone={() => undefined} />)
+    await renderWithEmotions(<MoodForm onDone={() => undefined} />)
 
     fillForm()
     save()

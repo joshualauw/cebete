@@ -48,7 +48,7 @@ Skills that write or change code (currently **/seafarer** and **/mercenary**) mu
 
 ## Checks after every implementation
 
-After every implementation, run these checks **in this order**. Each one is an npm script.
+Once per ticket, after the last task (and after every standalone change such as a **/mercenary** job), run these checks **in this order**. Each one is an npm script.
 
 1. `typecheck` — the TypeScript compiler (`tsc -b`) finds type errors.
 2. `format` — Prettier rewrites files to the project style.

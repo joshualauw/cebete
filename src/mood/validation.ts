@@ -1,5 +1,3 @@
-import { isEmotion } from './emotions'
-import { parseMoodSource } from './source'
 import {
   type EmotionRating,
   INTENSITY_MAX,
@@ -32,7 +30,9 @@ function validateRating(input: unknown): EmotionRating {
   const emotion = 'emotion' in input ? input.emotion : undefined
   const intensity = 'intensity' in input ? input.intensity : undefined
 
-  if (!isEmotion(emotion)) {
+  // Whether the emotion is a real, offered chip is checked when the entry is saved, since that
+  // needs the stored chips.
+  if (typeof emotion !== 'string' || emotion.trim() === '') {
     throw new InvalidMoodEntryError('emotions', 'Choose emotions from the list.')
   }
 
@@ -104,14 +104,10 @@ export function validateNewMoodEntry(input: unknown): NewMoodEntry {
     )
   }
 
-  // A source that is not well formed is ignored, so it never fails or hides the entry.
-  const source = parseMoodSource('source' in input ? input.source : undefined)
-
   // An empty note is no note: it is left out instead of being saved as an empty string.
   return {
     emotions: ratings,
     ...(trimmedNote ? { note: trimmedNote } : {}),
-    ...(source ? { source } : {}),
   }
 }
 

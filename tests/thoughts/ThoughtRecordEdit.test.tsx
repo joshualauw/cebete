@@ -98,10 +98,10 @@ describe('editing a thought record: opening', () => {
 
     expect(screen.getByLabelText('What was happening?')).toHaveValue('Team meeting')
     advance()
-    expect(screen.getByRole('checkbox', { name: 'Anxious' })).toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Sad' })).toBeChecked()
-    expect(screen.getByRole('slider', { name: 'Anxious intensity' })).toHaveValue('7')
-    expect(screen.getByRole('slider', { name: 'Sad intensity' })).toHaveValue('3')
+    expect(await screen.findByRole('checkbox', { name: 'Anxious' })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: 'Sad' })).toBeChecked()
+    expect(await screen.findByRole('slider', { name: 'Anxious intensity' })).toHaveValue('7')
+    expect(await screen.findByRole('slider', { name: 'Sad intensity' })).toHaveValue('3')
     advance()
     expect(screen.getByLabelText('What did you do?')).toHaveValue('stayed quiet')
     advance()
@@ -121,8 +121,8 @@ describe('editing a thought record: saving', () => {
       target: { value: 'Quarterly review' },
     })
     advance()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sad' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Calm' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Sad' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Calm' }))
     advance()
     advance()
     fireEvent.change(screen.getByLabelText('What went through your mind?'), {
@@ -218,8 +218,8 @@ describe('editing a thought record: saving', () => {
   it('cannot be saved with no feelings or no thought', async () => {
     await openEdit()
     advance()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Anxious' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sad' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Anxious' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Sad' }))
 
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
   })

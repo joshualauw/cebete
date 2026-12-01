@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 
 import AboutSection from '@/about/AboutSection'
 import BackupSection from '@/backup/BackupSection'
+import ManageChipsEntry from '@/chips/ManageChipsEntry'
 
 export default function SettingsScreen(): ReactElement {
   return (
@@ -12,6 +13,7 @@ export default function SettingsScreen(): ReactElement {
           Settings
         </Heading>
         <BackupSection />
+        <ManageChipsEntry />
         <AboutSection />
       </Stack>
     </Container>

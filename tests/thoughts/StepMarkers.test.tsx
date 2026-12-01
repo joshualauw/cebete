@@ -57,8 +57,8 @@ function type(label: string, text: string): void {
   fireEvent.change(screen.getByLabelText(label), { target: { value: text } })
 }
 
-function choose(label: string): void {
-  fireEvent.click(screen.getByRole('checkbox', { name: label }))
+async function choose(label: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('checkbox', { name: label }))
 }
 
 function heading(): HTMLElement {
@@ -96,29 +96,29 @@ describe('step markers in a new record', () => {
     expect(marker(2)).toHaveAttribute('aria-current', 'step')
   })
 
-  it('fills the markers of the steps the user has been through, and only while they are valid', () => {
+  it('fills the markers of the steps the user has been through, and only while they are valid', async () => {
     openCapture()
 
     expect(finishedNumbers()).toEqual([])
 
     advance()
-    choose('Calm')
+    await choose('Calm')
     advance()
     advance()
 
     expect(finishedNumbers()).toEqual([1, 2, 3])
 
     fireEvent.click(marker(2))
-    choose('Calm')
+    await choose('Calm')
 
     expect(finishedNumbers()).toEqual([1, 3])
   })
 
-  it('lets the user go back to any earlier step, keeping everything typed', () => {
+  it('lets the user go back to any earlier step, keeping everything typed', async () => {
     openCapture()
     type('What was happening?', 'at the meeting')
     advance()
-    choose('Sad')
+    await choose('Sad')
     advance()
     type('What did you do?', 'went quiet')
     advance()
@@ -135,10 +135,10 @@ describe('step markers in a new record', () => {
     expect(screen.getByLabelText('What did you do?')).toHaveValue('went quiet')
   })
 
-  it('moves focus to the heading of the step it jumps to', () => {
+  it('moves focus to the heading of the step it jumps to', async () => {
     openCapture()
     advance()
-    choose('Sad')
+    await choose('Sad')
     advance()
     advance()
 
@@ -148,10 +148,10 @@ describe('step markers in a new record', () => {
     expect(heading()).toHaveFocus()
   })
 
-  it('keeps Back and Next working next to the markers', () => {
+  it('keeps Back and Next working next to the markers', async () => {
     openCapture()
     advance()
-    choose('Sad')
+    await choose('Sad')
     advance()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
 
@@ -190,10 +190,10 @@ describe('step markers: the forward rule', () => {
     expect(heading()).toHaveTextContent('Your feelings')
   })
 
-  it('opens the steps up to the thought once a feeling is chosen, and the rest once a thought is written', () => {
+  it('opens the steps up to the thought once a feeling is chosen, and the rest once a thought is written', async () => {
     openCapture()
     advance()
-    choose('Calm')
+    await choose('Calm')
 
     expect(blocked(3)).toBe(false)
     expect(blocked(4)).toBe(false)
@@ -210,33 +210,33 @@ describe('step markers: the forward rule', () => {
     }
   })
 
-  it('does not count a thought of only spaces', () => {
+  it('does not count a thought of only spaces', async () => {
     openCapture()
     advance()
-    choose('Calm')
+    await choose('Calm')
     fireEvent.click(marker(4))
     type('What went through your mind?', '    ')
 
     expect(blocked(5)).toBe(true)
   })
 
-  it('switches the later markers off again when the feelings are cleared', () => {
+  it('switches the later markers off again when the feelings are cleared', async () => {
     openCapture()
     advance()
-    choose('Calm')
+    await choose('Calm')
 
     expect(blocked(3)).toBe(false)
 
-    choose('Calm')
+    await choose('Calm')
 
     expect(blocked(3)).toBe(true)
     expect(blocked(6)).toBe(true)
   })
 
-  it('switches the later markers off again when the thought is cleared', () => {
+  it('switches the later markers off again when the thought is cleared', async () => {
     openCapture()
     advance()
-    choose('Calm')
+    await choose('Calm')
     fireEvent.click(marker(4))
     type('What went through your mind?', 'a thought')
 
@@ -252,7 +252,7 @@ describe('step markers: the forward rule', () => {
     vi.spyOn(Date, 'now').mockReturnValue(new Date(2026, 5, 10, 14, 35).getTime())
     openCapture()
     advance()
-    choose('Calm')
+    await choose('Calm')
     fireEvent.click(marker(4))
     type('What went through your mind?', 'jumped here')
     fireEvent.click(marker(6))
@@ -317,7 +317,7 @@ describe('step markers in an edit', () => {
   it('still blocks the later markers if the user empties a required answer in the edit', async () => {
     await openEdit()
     fireEvent.click(marker(2))
-    choose('Anxious')
+    await choose('Anxious')
 
     expect(blocked(3)).toBe(true)
     expect(marker(3)).toHaveAccessibleDescription(NEED_FEELINGS)

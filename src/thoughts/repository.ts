@@ -1,4 +1,7 @@
+import { areChoosable } from '@/chips/repository'
+import type { ChipId } from '@/chips/types'
 import { db } from '@/db/db'
+import type { EmotionRating } from '@/mood/types'
 
 import type { BodyNote } from './body'
 import { reconcileChallenge, sameEmotions } from './challenge'
@@ -21,6 +24,26 @@ import {
 } from './validation'
 
 /**
+ * Refuses emotions that may not be saved: each must be an emotion chip, and not archived unless
+ * the record already uses it. Call it inside the transaction that saves the record.
+ */
+async function assertEmotionsChoosable(
+  ratings: readonly EmotionRating[],
+  alreadyUsed: readonly ChipId[],
+): Promise<void> {
+  const chosen = ratings.map(({ emotion }) => emotion)
+
+  if (!(await areChoosable(chosen, alreadyUsed))) {
+    throw new InvalidThoughtRecordError('emotions', 'Choose emotions from the list.')
+  }
+}
+
+/** The emotions a stored record already names: its own, and the ones re-rated in its challenge. */
+function emotionsOf(record: ThoughtRecord): ChipId[] {
+  return [...record.emotions, ...(record.challenge?.emotions ?? [])].map(({ emotion }) => emotion)
+}
+
+/**
  * Saves a new thought record and returns it as stored. Nothing is saved if it breaks a rule.
  * Without a given time it is stamped with the moment it is saved.
  */
@@ -28,9 +51,14 @@ export async function addThoughtRecord(input: NewThoughtRecordInput): Promise<Th
   const record = validateNewThoughtRecord(input)
   const createdAt =
     input.createdAt === undefined ? Date.now() : validateThoughtRecordTime(input.createdAt)
-  const id = await db.thoughtRecords.add({ ...record, createdAt })
 
-  return { ...record, id, createdAt }
+  return db.transaction('rw', db.thoughtRecords, db.chips, async () => {
+    await assertEmotionsChoosable(record.emotions, [])
+
+    const id = await db.thoughtRecords.add({ ...record, createdAt })
+
+    return { ...record, id, createdAt }
+  })
 }
 
 /**
@@ -44,12 +72,15 @@ export async function updateThoughtRecord(
 ): Promise<ThoughtRecord> {
   const record = validateThoughtRecordChanges(changes)
 
-  return db.transaction('rw', db.thoughtRecords, async () => {
+  return db.transaction('rw', db.thoughtRecords, db.chips, async () => {
     const existing = await db.thoughtRecords.get(id)
 
     if (existing === undefined) {
       throw new ThoughtRecordNotFoundError()
     }
+
+    // An emotion archived since the record was saved stays allowed on a record that holds it.
+    await assertEmotionsChoosable(record.emotions, emotionsOf(existing))
 
     const updated: ThoughtRecord = {
       ...record,

@@ -1,3 +1,4 @@
+import { defaultChips } from '@/chips/defaults'
 import { SCHEMA_VERSION } from '@/db/db'
 
 /** A saved entry in the current layout, as it appears in a backup. */
@@ -25,17 +26,13 @@ export function currentTables(
   moodEntries: unknown,
   thoughtRecords: readonly unknown[] = [],
   copingItems: readonly unknown[] = [],
-  sleepEntries: readonly unknown[] = [],
-  movementEntries: readonly unknown[] = [],
-  downtimeEntries: readonly unknown[] = [],
+  chips: readonly unknown[] = defaultChips(),
 ): Record<string, unknown> {
   return {
     moodEntries,
     thoughtRecords,
     copingItems,
-    sleepEntries,
-    movementEntries,
-    downtimeEntries,
+    chips,
   }
 }
 
