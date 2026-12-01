@@ -10,7 +10,7 @@ export type RowControl = 'up' | 'down' | 'rename'
 
 type ChipRowProps = {
   chip: Chip
-  /** What the list holds, in one word, for example "exercise". */
+  /** What the list holds, in one word, for example "emotion". */
   noun: string
   isFirst: boolean
   isLast: boolean

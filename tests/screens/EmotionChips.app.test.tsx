@@ -19,7 +19,6 @@ import { newThought } from '@tests/helpers/thoughts'
 async function clearEntries(): Promise<void> {
   await db.moodEntries.clear()
   await db.thoughtRecords.clear()
-  await db.movementEntries.clear()
 }
 
 beforeEach(async () => {
@@ -69,7 +68,7 @@ async function seedRecord(): Promise<number> {
 
 describe('an emotion added on the Manage chips screen', () => {
   it('can be chosen in the mood form, and shows on the saved entry', async () => {
-    renderWithProviders(<App />, '/settings/chips/emotions')
+    renderWithProviders(<App />, '/settings/chips')
     const section = await screen.findByRole('region', { name: 'Emotions' })
 
     fireEvent.change(within(section).getByRole('textbox', { name: 'New emotion' }), {
@@ -92,16 +91,6 @@ describe('an emotion added on the Manage chips screen', () => {
     renderWithProviders(<App />, '/thoughts')
     fireEvent.click(await screen.findByRole('button', { name: 'New thought record' }))
     fireEvent.click(screen.getByRole('button', { name: /^(Next|Skip)$/ }))
-
-    expect(await screen.findByRole('checkbox', { name: 'Wistful' })).toBeInTheDocument()
-  })
-
-  it('can be chosen in the mood section of a routine form', async () => {
-    await addEmotion('Wistful')
-
-    renderWithProviders(<App />, '/routine/movement')
-    fireEvent.click(await screen.findByRole('button', { name: 'Add entry' }))
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Also log how I feel' }))
 
     expect(await screen.findByRole('checkbox', { name: 'Wistful' })).toBeInTheDocument()
   })
@@ -143,25 +132,6 @@ describe('a renamed emotion', () => {
     expect(feelings.length).toBeGreaterThanOrEqual(2)
     expect(screen.queryByText('Anxious')).not.toBeInTheDocument()
     expect((await screen.findAllByText('From 8 to 3 out of 10')).length).toBeGreaterThan(0)
-  })
-
-  it('shows its new name in the mood line of a routine card', async () => {
-    const movementId = await db.movementEntries.add({
-      movedAt: new Date(2026, 5, 10, 18, 30).getTime(),
-      exercises: ['sport'],
-    })
-    await addMoodEntry({
-      emotions: [{ emotion: 'calm', intensity: 6 }],
-      source: { tracker: 'movement', id: movementId },
-    })
-    await renamed()
-
-    renderWithProviders(<App />, '/routine/movement')
-
-    expect(await screen.findByText(/Settled/)).toBeVisible()
-    expect(
-      await screen.findByRole('link', { name: /See the mood entry: Settled/ }),
-    ).toBeInTheDocument()
   })
 
   it('shows its new name in the Home summary', async () => {

@@ -3,10 +3,8 @@ import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { LuPencil, LuTrash2 } from 'react-icons/lu'
 
 import type { ChipId } from '@/chips/types'
-import { landedScrollMarginBottom, landedStyle, useJumpFocus } from '@/navigation/useJumpFocus'
 
 import { formatEntryTime, joinEmotionLabels } from './format'
-import MoodSourceLine from './MoodSourceLine'
 import { deleteMoodEntry } from './repository'
 import { INTENSITY_MAX, type MoodEntry } from './types'
 
@@ -22,10 +20,6 @@ type MoodEntryItemProps = {
   editDisabled?: boolean
   /** Moves focus to the Edit action when the entry appears, after its form was closed. */
   focusEdit?: boolean
-  /** Whether this card is the one the user was sent to. It then takes focus once. */
-  jumpTarget?: boolean
-  /** Called once the card has taken focus, so the list forgets the request. */
-  onJumped?: () => void
 }
 
 const DELETE_FAILED = 'This entry could not be deleted right now. Please try again.'
@@ -38,8 +32,6 @@ export default function MoodEntryItem({
   onEdit,
   editDisabled = false,
   focusEdit = false,
-  jumpTarget = false,
-  onJumped,
 }: MoodEntryItemProps): ReactElement {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -47,7 +39,6 @@ export default function MoodEntryItem({
   const keepRef = useRef<HTMLButtonElement>(null)
   const deleteRef = useRef<HTMLButtonElement>(null)
   const editRef = useRef<HTMLButtonElement>(null)
-  const cardRef = useRef<HTMLLIElement>(null)
   const wasConfirming = useRef(false)
 
   const labels = joinEmotionLabels(entry.emotions, labelOf)
@@ -59,8 +50,6 @@ export default function MoodEntryItem({
       editRef.current?.focus()
     }
   }, [focusEdit])
-
-  useJumpFocus(cardRef, jumpTarget, onJumped)
 
   // Focus the safe choice when the question opens, and return to Delete when it is dismissed.
   useEffect(() => {
@@ -88,20 +77,7 @@ export default function MoodEntryItem({
   }
 
   return (
-    <Box
-      as="li"
-      ref={cardRef}
-      tabIndex={-1}
-      outline="none"
-      scrollMarginTop="6"
-      scrollMarginBottom={landedScrollMarginBottom}
-      css={landedStyle}
-      bg="bg"
-      borderWidth="1px"
-      borderColor="border"
-      borderRadius="xl"
-      p="4"
-    >
+    <Box as="li" bg="bg" borderWidth="1px" borderColor="border" borderRadius="xl" p="4">
       <Stack gap="1">
         {entry.emotions.map(({ emotion, intensity }) => (
           <Flex key={emotion} justify="space-between" align="baseline" gap="3">
@@ -120,7 +96,6 @@ export default function MoodEntryItem({
           {entry.note}
         </Text>
       ) : null}
-      {entry.source ? <MoodSourceLine source={entry.source} /> : null}
 
       {confirming ? (
         <Box mt="3" role="group" aria-label={`Delete the ${labels} entry from ${time}`}>

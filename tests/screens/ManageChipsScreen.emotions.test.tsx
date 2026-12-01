@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultChips } from '@/chips/defaults'
 import { db } from '@/db/db'
 import { resetChips } from '@tests/helpers/chips'
-import { renderManageChips, switchToTab } from '@tests/helpers/manageChips'
+import { renderManageChips } from '@tests/helpers/manageChips'
 
 const WHEN = new Date(2026, 5, 10, 9, 30).getTime()
 const DEFAULT_NAMES = defaultChips(['emotion']).map((chip) => chip.label)
@@ -26,7 +26,7 @@ afterEach(async () => {
 })
 
 async function openScreen(): Promise<void> {
-  renderManageChips('Emotions')
+  renderManageChips()
   await screen.findByRole('region', { name: 'Emotions' })
 }
 
@@ -53,12 +53,10 @@ async function archiveInDb(...keys: string[]): Promise<void> {
 }
 
 describe('the Emotions section', () => {
-  it('is the third tab, and shows only its list, with the twelve defaults in order', async () => {
+  it('shows only the emotion list, directly with no tabs, with the twelve defaults in order', async () => {
     await openScreen()
 
-    const tabs = within(screen.getByRole('navigation', { name: 'Chip lists' })).getAllByRole('link')
-
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Exercises', 'Activities', 'Emotions'])
+    expect(screen.queryByRole('navigation', { name: 'Chip lists' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('region')).toHaveLength(1)
     expect(active(emotions())).toEqual(DEFAULT_NAMES)
     expect(active(emotions())).toHaveLength(12)
@@ -67,9 +65,7 @@ describe('the Emotions section', () => {
   it('says it is for the emotions picked in Mood and Thoughts', async () => {
     await openScreen()
 
-    expect(
-      screen.getByText(/pick from in Movement, Downtime, Mood and Thoughts/i),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/pick from in Mood and Thoughts/i)).toBeInTheDocument()
     expect(within(emotions()).getByRole('textbox', { name: 'New emotion' })).toBeInTheDocument()
   })
 
@@ -254,18 +250,12 @@ describe('the Emotions section', () => {
     expect(await db.chips.get('lonely')).toBeDefined()
   })
 
-  it('keeps its archived list folded, and the other lists have their own', async () => {
-    await archiveInDb('lonely', 'sport')
+  it('keeps its archived list folded', async () => {
+    await archiveInDb('lonely')
     await openScreen()
 
     expect(toggle(emotions())).toHaveAccessibleName('Archived (1)')
     expect(within(emotions()).queryByRole('button', { name: /^Unarchive / })).toBeNull()
-
-    await switchToTab('Exercises')
-
-    expect(toggle(screen.getByRole('region', { name: 'Exercises' }))).toHaveAccessibleName(
-      'Archived (1)',
-    )
   })
 
   it('shows a calm message for the emotions when they cannot be read, while the rest stays', async () => {
@@ -274,7 +264,7 @@ describe('the Emotions section', () => {
       throw new Error('storage failed')
     })
 
-    renderManageChips('Emotions')
+    renderManageChips()
 
     expect(await screen.findAllByText(/could not be loaded right now/i)).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1, name: 'Manage chips' })).toBeInTheDocument()

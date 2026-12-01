@@ -2,14 +2,14 @@ import type { Table } from 'dexie'
 
 import { db } from '@/db/db'
 
-import type { ChipId, ChipList } from './types'
+import type { ChipId } from './types'
 import { chipUses } from './uses'
 
-/** The ids of the chips of a list that at least one entry uses. */
-export async function chipsInUse(list: ChipList): Promise<Set<ChipId>> {
+/** The ids of the chips that at least one entry uses. */
+export async function chipsInUse(): Promise<Set<ChipId>> {
   const used = new Set<ChipId>()
 
-  for (const use of chipUses.filter((candidate) => candidate.list === list)) {
+  for (const use of chipUses) {
     const rows: readonly unknown[] = await db.table(use.table).toArray()
 
     for (const row of rows) {

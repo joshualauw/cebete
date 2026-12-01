@@ -10,7 +10,7 @@ import {
 } from '@/chips/rules'
 import type { Chip } from '@/chips/types'
 
-const exercises = defaultChips().filter((chip) => chip.list === 'exercise')
+const emotions = defaultChips()
 
 function messageOf(action: () => unknown): string {
   try {
@@ -27,7 +27,7 @@ function messageOf(action: () => unknown): string {
 
 describe('checkLabel', () => {
   it('gives back the name trimmed', () => {
-    expect(checkLabel('  Yoga  ', exercises)).toBe('Yoga')
+    expect(checkLabel('  Yoga  ', emotions)).toBe('Yoga')
   })
 
   it.each([
@@ -36,26 +36,26 @@ describe('checkLabel', () => {
     ['an empty name', ''],
     ['a name of only spaces', '    '],
   ])('refuses %s', (_label, input) => {
-    expect(messageOf(() => checkLabel(input, exercises))).toBe('Type a name for the chip.')
+    expect(messageOf(() => checkLabel(input, emotions))).toBe('Type a name for the chip.')
   })
 
   it('accepts a name of exactly the longest length, and refuses one more', () => {
-    expect(checkLabel('x'.repeat(LABEL_MAX_LENGTH), exercises)).toHaveLength(LABEL_MAX_LENGTH)
-    expect(messageOf(() => checkLabel('x'.repeat(LABEL_MAX_LENGTH + 1), exercises))).toBe(
+    expect(checkLabel('x'.repeat(LABEL_MAX_LENGTH), emotions)).toHaveLength(LABEL_MAX_LENGTH)
+    expect(messageOf(() => checkLabel('x'.repeat(LABEL_MAX_LENGTH + 1), emotions))).toBe(
       `A name can be at most ${String(LABEL_MAX_LENGTH)} characters.`,
     )
   })
 
   it('measures the length after trimming', () => {
-    expect(checkLabel(`  ${'x'.repeat(LABEL_MAX_LENGTH)}  `, exercises)).toHaveLength(
+    expect(checkLabel(`  ${'x'.repeat(LABEL_MAX_LENGTH)}  `, emotions)).toHaveLength(
       LABEL_MAX_LENGTH,
     )
   })
 
-  it.each(['Leg day', 'leg day', 'LEG DAY', '  Leg Day  '])(
+  it.each(['Happy', 'happy', 'HAPPY', '  Happy  '])(
     'refuses %j, which is the name of another chip in another case or with spaces',
     (input) => {
-      expect(messageOf(() => checkLabel(input, exercises))).toBe(
+      expect(messageOf(() => checkLabel(input, emotions))).toBe(
         'There is already a chip with that name.',
       )
     },
@@ -63,16 +63,12 @@ describe('checkLabel', () => {
 
   it('also counts the name of a hidden chip', () => {
     const chips: readonly Chip[] = [
-      { id: 'a', list: 'exercise', label: 'Yoga', position: 0, hidden: true },
+      { id: 'a', list: 'emotion', label: 'Yoga', position: 0, hidden: true },
     ]
 
     expect(messageOf(() => checkLabel('yoga', chips))).toBe(
       'There is already a chip with that name.',
     )
-  })
-
-  it('allows a name that only another list uses, since each list is checked on its own', () => {
-    expect(checkLabel('Reading', exercises)).toBe('Reading')
   })
 })
 

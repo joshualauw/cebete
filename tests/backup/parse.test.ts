@@ -29,9 +29,6 @@ describe('parseBackup: a valid backup', () => {
       moodEntries: 2,
       thoughtRecords: 0,
       copingItems: 0,
-      sleepEntries: 0,
-      movementEntries: 0,
-      downtimeEntries: 0,
     })
     expect(backup.tables.moodEntries).toEqual([currentEntry(1), currentEntry(2, 'sad', 7)])
   })
@@ -43,9 +40,6 @@ describe('parseBackup: a valid backup', () => {
       moodEntries: 0,
       thoughtRecords: 0,
       copingItems: 0,
-      sleepEntries: 0,
-      movementEntries: 0,
-      downtimeEntries: 0,
     })
   })
 
@@ -145,9 +139,6 @@ describe('parseBackup: versions', () => {
       moodEntries: 0,
       thoughtRecords: 0,
       copingItems: 0,
-      sleepEntries: 0,
-      movementEntries: 0,
-      downtimeEntries: 0,
     })
     expect(backup.tables.moodEntries).toEqual([])
   })

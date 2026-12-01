@@ -44,16 +44,6 @@ function emotionsIn(value: unknown): ChipId[] {
  */
 export const chipUses: readonly ChipUse[] = [
   {
-    list: 'exercise',
-    table: 'movementEntries',
-    idsOf: (row) => (isRecord(row) ? namesIn(row.exercises) : []),
-  },
-  {
-    list: 'activity',
-    table: 'downtimeEntries',
-    idsOf: (row) => (isRecord(row) ? namesIn(row.activity) : []),
-  },
-  {
     list: 'emotion',
     table: 'moodEntries',
     idsOf: (row) => (isRecord(row) ? emotionsIn(row.emotions) : []),

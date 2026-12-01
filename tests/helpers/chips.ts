@@ -18,3 +18,22 @@ export function defaultEmotionChips(): readonly Chip[] {
 export function defaultLabelOf(id: string): string {
   return chipLabel(defaultChips(), id)
 }
+
+/**
+ * Replaces the emotion chips with a short list of five, so a test can work with a list it knows
+ * by heart: Calm, Happy, Grateful, Hopeful and Content.
+ */
+export async function resetToFiveEmotions(): Promise<void> {
+  const labels = ['Calm', 'Happy', 'Grateful', 'Hopeful', 'Content']
+
+  await db.chips.clear()
+  await db.chips.bulkAdd(
+    labels.map((label, position) => ({
+      id: label.toLowerCase(),
+      list: 'emotion' as const,
+      label,
+      position,
+      hidden: false,
+    })),
+  )
+}

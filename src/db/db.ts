@@ -4,12 +4,11 @@ import { defaultChips } from '@/chips/defaults'
 import type { Chip } from '@/chips/types'
 import { starterItems } from '@/coping/starters'
 import type { CopingItem } from '@/coping/types'
-import type { DowntimeEntry } from '@/downtime/types'
 import { convertLegacyEntry } from '@/mood/migration'
 import type { MoodEntry } from '@/mood/types'
-import type { MovementEntry } from '@/movement/types'
-import type { SleepEntry } from '@/sleep/types'
 import type { ThoughtRecord } from '@/thoughts/types'
+
+import { removedChipLists, withoutMoodSource } from './removedRoutine'
 
 export const DB_NAME = 'cebete'
 
@@ -18,7 +17,7 @@ export const DB_NAME = 'cebete'
  * declaring a new version, so existing data is migrated instead of lost. Old versions stay
  * declared below, because a device may still hold a database created by one of them.
  */
-export const SCHEMA_VERSION = 10
+export const SCHEMA_VERSION = 11
 
 const MOOD_ENTRIES = 'moodEntries'
 const THOUGHT_RECORDS = 'thoughtRecords'
@@ -43,6 +42,21 @@ async function upgradeMoodEntries(transaction: Transaction): Promise<void> {
     })
 }
 
+/** Removes what the Routine feature left behind: its chips, and the link on mood entries. */
+async function removeRoutineData(transaction: Transaction): Promise<void> {
+  await transaction.table(CHIPS).where('list').anyOf(removedChipLists).delete()
+  await transaction
+    .table(MOOD_ENTRIES)
+    .toCollection()
+    .modify((row: unknown, context: { value: unknown }) => {
+      const cleaned = withoutMoodSource(row)
+
+      if (cleaned !== row) {
+        context.value = cleaned
+      }
+    })
+}
+
 export class CebeteDb extends Dexie {
   /** Mood entries, listed by the time they were recorded. */
   declare moodEntries: EntityTable<MoodEntry, 'id'>
@@ -50,13 +64,7 @@ export class CebeteDb extends Dexie {
   declare thoughtRecords: EntityTable<ThoughtRecord, 'id'>
   /** Coping items, kept in the order they were added. */
   declare copingItems: EntityTable<CopingItem, 'id'>
-  /** Sleep entries, listed by the time the user woke up. */
-  declare sleepEntries: EntityTable<SleepEntry, 'id'>
-  /** Movement entries, listed by the time the user moved. */
-  declare movementEntries: EntityTable<MovementEntry, 'id'>
-  /** Downtime entries, listed by the time the user did them. */
-  declare downtimeEntries: EntityTable<DowntimeEntry, 'id'>
-  /** The choices the user picks from in the trackers, by list. */
+  /** The emotions the user picks from, by list. */
   declare chips: EntityTable<Chip, 'id'>
 
   constructor(name: string = DB_NAME) {
@@ -107,25 +115,21 @@ export class CebeteDb extends Dexie {
       [MOVEMENT_ENTRIES]: '++id, movedAt',
       [DOWNTIME_ENTRIES]: '++id, doneAt',
     })
-    // Version 9: adds the chips table, keyed by a stable id. Entries already store the ids of the
-    // default chips, so they need no change; the upgrade only adds the exercise and activity defaults.
-    this.version(9)
-      .stores({
-        [MOOD_ENTRIES]: '++id, createdAt',
-        [THOUGHT_RECORDS]: '++id, createdAt',
-        [COPING_ITEMS]: '++id',
-        [SLEEP_ENTRIES]: '++id, wakeTime',
-        [MOVEMENT_ENTRIES]: '++id, movedAt',
-        [DOWNTIME_ENTRIES]: '++id, doneAt',
-        [CHIPS]: 'id, list',
-      })
-      .upgrade(async (transaction) => {
-        await transaction.table(CHIPS).bulkPut([...defaultChips(['exercise', 'activity'])])
-      })
+    // Version 9: adds the chips table, keyed by a stable id. It once also stored the exercise and
+    // activity defaults, which version 11 removes again, so they are no longer added here.
+    this.version(9).stores({
+      [MOOD_ENTRIES]: '++id, createdAt',
+      [THOUGHT_RECORDS]: '++id, createdAt',
+      [COPING_ITEMS]: '++id',
+      [SLEEP_ENTRIES]: '++id, wakeTime',
+      [MOVEMENT_ENTRIES]: '++id, movedAt',
+      [DOWNTIME_ENTRIES]: '++id, doneAt',
+      [CHIPS]: 'id, list',
+    })
     // Version 10: emotions join the chips. Mood entries and thought records already store the names
     // of the default emotions, which become their ids, so entries need no change; the upgrade only
     // adds the emotion defaults, and leaves every other chip as the user made it.
-    this.version(SCHEMA_VERSION)
+    this.version(10)
       .stores({
         [MOOD_ENTRIES]: '++id, createdAt',
         [THOUGHT_RECORDS]: '++id, createdAt',
@@ -138,6 +142,19 @@ export class CebeteDb extends Dexie {
       .upgrade(async (transaction) => {
         await transaction.table(CHIPS).bulkPut([...defaultChips(['emotion'])])
       })
+    // Version 11: the Routine feature is removed. Its three tables are dropped, with the exercise
+    // and activity chips and the link from mood entries to routine entries.
+    this.version(SCHEMA_VERSION)
+      .stores({
+        [MOOD_ENTRIES]: '++id, createdAt',
+        [THOUGHT_RECORDS]: '++id, createdAt',
+        [COPING_ITEMS]: '++id',
+        [SLEEP_ENTRIES]: null,
+        [MOVEMENT_ENTRIES]: null,
+        [DOWNTIME_ENTRIES]: null,
+        [CHIPS]: 'id, list',
+      })
+      .upgrade(removeRoutineData)
 
     // A brand-new library and chip lists start with their defaults. This runs only when the
     // database is created, never on a plain reopen, so what the user edits or archives stays that way.

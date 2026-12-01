@@ -14,7 +14,11 @@ import { backupText, currentTables } from '@tests/helpers/backup'
 import { resetChips } from '@tests/helpers/chips'
 
 const WHEN = 1_700_000_000_000
-const heldBeforeEmotions = defaultChips(['exercise', 'activity'])
+const heldBeforeEmotions = [
+  { id: 'legDay', list: 'exercise', label: 'Leg day', position: 0, hidden: false },
+  { id: 'sport', list: 'exercise', label: 'Sport', position: 1, hidden: true },
+  { id: 'reading', list: 'activity', label: 'Reading', position: 0, hidden: false },
+]
 const moods = [{ id: 1, emotions: [{ emotion: 'calm', intensity: 4 }], createdAt: WHEN }]
 const records = [
   {
@@ -55,8 +59,8 @@ function refusal(text: string): string | undefined {
 }
 
 describe('a backup made before emotions were chips', () => {
-  it('gets the default emotion chips added to the chips it holds, and keeps its entries', async () => {
-    const tables = currentTables(moods, records, [], [], [], [], heldBeforeEmotions)
+  it('gets the default emotion chips, leaves out its exercise and activity chips, and keeps its entries', async () => {
+    const tables = currentTables(moods, records, [], heldBeforeEmotions)
 
     const parsed = parseBackup(backupText({ version: 9, tables }))
 
@@ -83,24 +87,19 @@ describe('a backup made before emotions were chips', () => {
     ])
   })
 
-  it('keeps the exercise and activity chips exactly as the file held them', () => {
-    const changed = heldBeforeEmotions.map((chip) =>
-      chip.id === 'legDay' ? { ...chip, label: 'Squat day' } : chip,
-    )
-
+  it('leaves out the exercise and activity chips, since those lists no longer exist', () => {
     const parsed = parseBackup(
-      backupText({ version: 9, tables: currentTables([], [], [], [], [], [], changed) }),
+      backupText({ version: 9, tables: currentTables([], [], [], heldBeforeEmotions) }),
     )
 
-    expect(chipsOf(parsed).find((chip) => chip.id === 'legDay')?.label).toBe('Squat day')
+    expect(chipsOf(parsed).map((chip) => chip.list)).toEqual(Array(12).fill('emotion'))
+    expect(chipsOf(parsed).map((chip) => chip.id)).not.toContain('legDay')
   })
 
   it('does not add an emotion twice when the file somehow holds one already', () => {
     const held = [...heldBeforeEmotions, ...defaultChips(['emotion']).slice(0, 2)]
 
-    const parsed = parseBackup(
-      backupText({ version: 9, tables: currentTables([], [], [], [], [], [], held) }),
-    )
+    const parsed = parseBackup(backupText({ version: 9, tables: currentTables([], [], [], held) }))
 
     expect(chipsOf(parsed).filter((chip) => chip.id === 'calm')).toHaveLength(1)
     expect(chipsOf(parsed)).toHaveLength(defaultChips().length)
@@ -109,14 +108,8 @@ describe('a backup made before emotions were chips', () => {
   it.each([5, 8])('also reaches a version %i backup, which gets every default chip', (version) => {
     const tables = currentTables(moods, records)
 
-    // A version 8 backup has every table but the chips; a version 5 one predates sleep, movement
-    // and downtime as well.
+    // Neither has a chips table, since chips came later.
     delete tables.chips
-    if (version === 5) {
-      delete tables.sleepEntries
-      delete tables.movementEntries
-      delete tables.downtimeEntries
-    }
 
     expect(chipsOf(parseBackup(backupText({ version, tables })))).toHaveLength(
       defaultChips().length,
@@ -126,9 +119,9 @@ describe('a backup made before emotions were chips', () => {
   it('is still refused when a chip row in it is malformed', () => {
     const broken = [...heldBeforeEmotions, { id: 'x', list: 'emotion', label: '', position: 0 }]
 
-    expect(
-      refusal(backupText({ version: 9, tables: currentTables([], [], [], [], [], [], broken) })),
-    ).toBe('damaged')
+    expect(refusal(backupText({ version: 9, tables: currentTables([], [], [], broken) }))).toBe(
+      'damaged',
+    )
   })
 })
 

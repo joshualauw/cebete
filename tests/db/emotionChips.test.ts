@@ -53,15 +53,11 @@ async function createVersion9(name: string): Promise<void> {
 
   old.version(9).stores({ ...allTables, chips: 'id, list' })
   await old.open()
-  await old.table('chips').bulkAdd(
-    defaultChips(['exercise', 'activity']).map((chip) => {
-      if (chip.id === 'legDay') {
-        return { ...chip, label: 'Squat day' }
-      }
-
-      return chip.id === 'sport' ? { ...chip, hidden: true } : chip
-    }),
-  )
+  await old.table('chips').bulkAdd([
+    { id: 'legDay', list: 'exercise', label: 'Squat day', position: 1, hidden: false },
+    { id: 'sport', list: 'exercise', label: 'Sport', position: 4, hidden: true },
+    { id: 'reading', list: 'activity', label: 'Reading', position: 0, hidden: false },
+  ])
   await old.table('thoughtRecords').add({
     emotions: [{ emotion: 'anxious', intensity: 7 }],
     thought: 'I will fail',
@@ -92,15 +88,15 @@ describe('upgrading a database made by version 9, which has no emotion chips', (
     expect(await upgraded.chips.count()).toBe(defaultChips().length)
   })
 
-  it('leaves the exercise and activity chips exactly as the user had them', async () => {
+  it('drops the exercise and activity chips the user had, with their changes', async () => {
     const name = testDbName()
     await createVersion9(name)
 
     const upgraded = await openTestDb(name)
 
-    expect(await upgraded.chips.get('legDay')).toMatchObject({ label: 'Squat day', hidden: false })
-    expect(await upgraded.chips.get('sport')).toMatchObject({ label: 'Sport', hidden: true })
-    expect(await upgraded.chips.get('reading')).toMatchObject({ label: 'Reading', hidden: false })
+    expect(await upgraded.chips.get('legDay')).toBeUndefined()
+    expect(await upgraded.chips.get('sport')).toBeUndefined()
+    expect(await upgraded.chips.get('reading')).toBeUndefined()
   })
 
   it('keeps mood entries and thought records exactly as they were, since their ids are the names they hold', async () => {
@@ -135,20 +131,19 @@ describe('upgrading a database made by version 9, which has no emotion chips', (
     expect(await reopened.chips.count()).toBe(defaultChips().length - 1)
   })
 
-  it('also reaches a version 8 database, which gets every list in one step', async () => {
+  it('also reaches a version 8 database, which gets the emotions and nothing else', async () => {
     const name = testDbName()
     await createVersion8(name)
 
     const upgraded = await openTestDb(name)
 
     expect(await upgraded.chips.where('list').equals('emotion').count()).toBe(12)
-    expect(await upgraded.chips.where('list').equals('exercise').count()).toBe(5)
-    expect(await upgraded.chips.where('list').equals('activity').count()).toBe(4)
+    expect(await upgraded.chips.count()).toBe(12)
   })
 })
 
 describe('a brand-new database', () => {
-  it('holds the emotion chips as well, so every list starts with its defaults', async () => {
+  it('holds the emotion chips, so the list starts with its defaults', async () => {
     const testDb = await openTestDb()
     const emotions = await testDb.chips.where('list').equals('emotion').sortBy('position')
 

@@ -39,9 +39,7 @@ describe('the default emotion chips', () => {
 
   it('belong to the emotion list, in positions 0 to 11, all active and all well formed', () => {
     expect(emotions.map((chip) => chip.position)).toEqual(Array.from({ length: 12 }, (_u, i) => i))
-    expect(emotions.every((chip) => chip.list === 'emotion' && !chip.hidden && isChip(chip))).toBe(
-      true,
-    )
+    expect(emotions.every((chip) => !chip.hidden && isChip(chip))).toBe(true)
   })
 
   it('mix pleasant and unpleasant emotions', () => {
@@ -56,20 +54,20 @@ describe('the default emotion chips', () => {
   })
 })
 
-describe('the defaults of every list', () => {
-  it('have an emotion list next to the exercise and activity lists', () => {
-    expect(chipLists).toEqual(['exercise', 'activity', 'emotion'])
+describe('the defaults', () => {
+  it('belong to the one list that is left: the emotions', () => {
+    expect(chipLists).toEqual(['emotion'])
   })
 
-  it('never reuse an id, whatever the list, since a chip is found by its id alone', () => {
+  it('never reuse an id, since a chip is found by its id alone', () => {
     const ids = defaultChips().map((chip) => chip.id)
 
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids).toHaveLength(21)
+    expect(ids).toHaveLength(12)
   })
 
   it('can be asked for one list at a time', () => {
-    expect(defaultChips(['exercise']).map((chip) => chip.list)).toEqual(Array(5).fill('exercise'))
+    expect(defaultChips(['emotion']).map((chip) => chip.list)).toEqual(Array(12).fill('emotion'))
     expect(defaultChips([])).toEqual([])
   })
 })

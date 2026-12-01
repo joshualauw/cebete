@@ -68,9 +68,7 @@ describe('SettingsScreen: the Chips entry wording', () => {
 
     const chips = screen.getByRole('region', { name: 'Chips' })
 
-    expect(
-      within(chips).getByText(/reorder or archive the exercises, activities and emotions/i),
-    ).toBeVisible()
+    expect(within(chips).getByText(/reorder or archive the emotions/i)).toBeVisible()
     expect(chips.textContent).not.toMatch(/\bhid(e|den|ing)\b/i)
   })
 })

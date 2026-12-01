@@ -77,25 +77,13 @@ async function createVersion8(name: string): Promise<void> {
 }
 
 describe('a brand-new database', () => {
-  it('holds the default chips of both lists, in their order', async () => {
+  it('holds the default emotion chips, in their order, and no other list', async () => {
     const testDb = await openTestDb()
 
-    const exercises = await testDb.chips.where('list').equals('exercise').sortBy('position')
-    const activities = await testDb.chips.where('list').equals('activity').sortBy('position')
+    const emotions = await testDb.chips.where('list').equals('emotion').sortBy('position')
 
-    expect(exercises.map((chip) => chip.label)).toEqual([
-      'Full body',
-      'Leg day',
-      'Core day',
-      'Jogging',
-      'Sport',
-    ])
-    expect(activities.map((chip) => chip.label)).toEqual([
-      'Reading',
-      'Gaming',
-      'Writing',
-      'Meditation',
-    ])
+    expect(emotions.map((chip) => chip.label)).toEqual(defaultChips().map((chip) => chip.label))
+    expect(await testDb.chips.count()).toBe(12)
     expect((await testDb.chips.toArray()).every((chip) => !chip.hidden)).toBe(true)
   })
 
@@ -107,8 +95,18 @@ describe('a brand-new database', () => {
         .map((chip) => chip.id)
         .sort(),
     )
-    expect(await testDb.chips.get('legDay')).toMatchObject({ list: 'exercise', label: 'Leg day' })
-    expect(await testDb.chips.get('reading')).toMatchObject({ list: 'activity', label: 'Reading' })
+    expect(await testDb.chips.get('calm')).toMatchObject({ list: 'emotion', label: 'Calm' })
+  })
+
+  it('has no table for the routine entries', async () => {
+    const testDb = await openTestDb()
+
+    expect(testDb.tables.map((table) => table.name).sort()).toEqual([
+      'chips',
+      'copingItems',
+      'moodEntries',
+      'thoughtRecords',
+    ])
   })
 })
 
@@ -117,7 +115,7 @@ describe('upgrading a database that has no chips', () => {
     ['7', createVersion7],
     ['8', createVersion8],
   ])(
-    'adds the defaults to a version %s database and keeps its entries as they were',
+    'gives a version %s database the emotion chips only, and drops its routine entries',
     async (_v, create) => {
       const name = testDbName()
       await create(name)
@@ -125,22 +123,11 @@ describe('upgrading a database that has no chips', () => {
       const upgraded = await openTestDb(name)
 
       expect(await upgraded.chips.count()).toBe(defaultChips().length)
-      expect(await upgraded.movementEntries.toArray()).toEqual([
-        { id: 1, movedAt: 10, exercises: ['legDay', 'jogging'] },
-      ])
+      expect(await upgraded.chips.get('legDay')).toBeUndefined()
+      expect(await upgraded.chips.get('gaming')).toBeUndefined()
+      expect(upgraded.tables.map((table) => table.name)).not.toContain('movementEntries')
     },
   )
-
-  it('keeps a downtime entry pointing at its activity chip', async () => {
-    const name = testDbName()
-    await createVersion8(name)
-
-    const upgraded = await openTestDb(name)
-    const [entry] = await upgraded.downtimeEntries.toArray()
-
-    expect(entry).toEqual({ id: 1, doneAt: 20, activity: 'gaming', minutes: 45 })
-    expect(await upgraded.chips.get('gaming')).toMatchObject({ label: 'Gaming' })
-  })
 })
 
 describe('seeding only once', () => {
@@ -153,18 +140,18 @@ describe('seeding only once', () => {
     expect(await reopened.chips.count()).toBe(defaultChips().length)
   })
 
-  it('keeps a renamed chip and a hidden chip after reopening, and never brings the defaults back', async () => {
+  it('keeps a renamed chip and an archived chip after reopening, and never brings the defaults back', async () => {
     const first = await openTestDb()
-    await first.chips.update('legDay', { label: 'Squat day' })
-    await first.chips.update('sport', { hidden: true })
-    await first.chips.delete('jogging')
+    await first.chips.update('calm', { label: 'Settled' })
+    await first.chips.update('sad', { hidden: true })
+    await first.chips.delete('lonely')
     first.close()
 
     const reopened = await openTestDb(first.name)
 
-    expect(await reopened.chips.get('legDay')).toMatchObject({ label: 'Squat day' })
-    expect(await reopened.chips.get('sport')).toMatchObject({ hidden: true })
-    expect(await reopened.chips.get('jogging')).toBeUndefined()
+    expect(await reopened.chips.get('calm')).toMatchObject({ label: 'Settled' })
+    expect(await reopened.chips.get('sad')).toMatchObject({ hidden: true })
+    expect(await reopened.chips.get('lonely')).toBeUndefined()
     expect(await reopened.chips.count()).toBe(defaultChips().length - 1)
   })
 
@@ -172,12 +159,12 @@ describe('seeding only once', () => {
     const name = testDbName()
     await createVersion8(name)
     const upgraded = await openTestDb(name)
-    await upgraded.chips.update('reading', { label: 'Books' })
+    await upgraded.chips.update('calm', { label: 'Settled' })
     upgraded.close()
 
     const reopened = await openTestDb(name)
 
-    expect(await reopened.chips.get('reading')).toMatchObject({ label: 'Books' })
+    expect(await reopened.chips.get('calm')).toMatchObject({ label: 'Settled' })
     expect(await reopened.chips.count()).toBe(defaultChips().length)
   })
 })

@@ -5,7 +5,7 @@ import { LuPlus } from 'react-icons/lu'
 import { chipErrorMessage, MAX_CHIPS_PER_LIST } from './rules'
 
 type AddChipFormProps = {
-  /** What the list holds, in one word, for example "exercise". */
+  /** What the list holds, in one word, for example "emotion". */
   noun: string
   /** Whether the list already holds as many chips as it can. */
   full: boolean

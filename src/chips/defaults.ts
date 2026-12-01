@@ -7,19 +7,6 @@ type DefaultChip = { readonly id: string; readonly label: string }
  * entries made then already point at their chip.
  */
 const defaults: Readonly<Record<ChipList, readonly DefaultChip[]>> = {
-  exercise: [
-    { id: 'fullBody', label: 'Full body' },
-    { id: 'legDay', label: 'Leg day' },
-    { id: 'coreDay', label: 'Core day' },
-    { id: 'jogging', label: 'Jogging' },
-    { id: 'sport', label: 'Sport' },
-  ],
-  activity: [
-    { id: 'reading', label: 'Reading' },
-    { id: 'gaming', label: 'Gaming' },
-    { id: 'writing', label: 'Writing' },
-    { id: 'meditation', label: 'Meditation' },
-  ],
   emotion: [
     { id: 'calm', label: 'Calm' },
     { id: 'happy', label: 'Happy' },

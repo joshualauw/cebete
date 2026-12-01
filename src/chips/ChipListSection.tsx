@@ -20,9 +20,9 @@ import { useChipsInUse } from './useChipsInUse'
 
 type ChipListSectionProps = {
   list: ChipList
-  /** The name of the section, for example "Exercises". */
+  /** The name of the section, for example "Emotions". */
   title: string
-  /** What the list holds, in one word, for example "exercise". */
+  /** What the list holds, in one word, for example "emotion". */
   noun: string
   /** Told what to say politely to assistive technology after a change. */
   onAnnounce: (message: string) => void
@@ -49,7 +49,7 @@ export default function ChipListSection({
   const titleId = useId()
   const archivedListId = useId()
   const state = useChips(list)
-  const usage = useChipsInUse(list)
+  const usage = useChipsInUse()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const [archivedOpen, setArchivedOpen] = useState(false)

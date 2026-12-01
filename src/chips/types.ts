@@ -1,5 +1,5 @@
-/** The lists of chips the user can choose from. Each list belongs to one tracker. */
-export const chipLists = ['exercise', 'activity', 'emotion'] as const
+/** The lists of chips the user can choose from. */
+export const chipLists = ['emotion'] as const
 
 export type ChipList = (typeof chipLists)[number]
 
@@ -9,7 +9,7 @@ export type ChipList = (typeof chipLists)[number]
  */
 export type ChipId = string
 
-/** One choice in a list, for example the exercise "Leg day". */
+/** One choice in a list, for example the emotion "Calm". */
 export type Chip = {
   readonly id: ChipId
   readonly list: ChipList

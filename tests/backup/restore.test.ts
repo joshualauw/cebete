@@ -22,18 +22,12 @@ function parsed(rows: readonly unknown[]): ParsedBackup {
       moodEntries: rows,
       thoughtRecords: [],
       copingItems: [],
-      sleepEntries: [],
-      movementEntries: [],
-      downtimeEntries: [],
       chips: defaultChips(),
     },
     counts: {
       moodEntries: rows.length,
       thoughtRecords: 0,
       copingItems: 0,
-      sleepEntries: 0,
-      movementEntries: 0,
-      downtimeEntries: 0,
     },
   }
 }

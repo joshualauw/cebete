@@ -1,5 +1,5 @@
 import { Box, Heading, Text, VisuallyHidden } from '@chakra-ui/react'
-import { type ReactElement, useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactElement, useEffect, useRef, useState } from 'react'
 
 import { chipLabel } from '@/chips/choices'
 import { useChips } from '@/chips/useChips'
@@ -13,8 +13,6 @@ type MoodListProps = {
   locked?: boolean
   /** Told whenever an entry's edit form opens or closes. */
   onEditingChange?: (editing: boolean) => void
-  /** The id of an entry to land on: it is scrolled into view and focused once. */
-  focusEntryId?: number | undefined
 }
 
 function entriesLeft(count: number): string {
@@ -32,7 +30,6 @@ function entriesLeft(count: number): string {
 export default function MoodList({
   locked = false,
   onEditingChange,
-  focusEntryId,
 }: MoodListProps): ReactElement | null {
   const state = useMoodEntries()
   const emotionChips = useChips('emotion')
@@ -40,10 +37,6 @@ export default function MoodList({
   const [editingId, setEditingId] = useState<number | null>(null)
   const [returnedId, setReturnedId] = useState<number | null>(null)
   const regionRef = useRef<HTMLElement>(null)
-  const [pendingJump, setPendingJump] = useState(focusEntryId)
-  const clearPendingJump = useCallback(() => {
-    setPendingJump(undefined)
-  }, [])
 
   const entries = state.status === 'ready' ? state.entries : []
   const chips = emotionChips.status === 'ready' ? emotionChips.chips : []
@@ -120,8 +113,6 @@ export default function MoodList({
                 }}
                 editDisabled={locked || editing}
                 focusEdit={entry.id === returnedId}
-                jumpTarget={entry.id === pendingJump}
-                onJumped={clearPendingJump}
               />
             ),
           )}

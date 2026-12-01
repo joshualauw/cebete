@@ -2,29 +2,25 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { db } from '@/db/db'
-import { resetChips } from '@tests/helpers/chips'
-import { renderManageChips, switchToTab } from '@tests/helpers/manageChips'
+import { resetToFiveEmotions } from '@tests/helpers/chips'
+import { renderManageChips } from '@tests/helpers/manageChips'
 
 beforeEach(async () => {
-  await resetChips()
+  await resetToFiveEmotions()
 })
 
 afterEach(async () => {
   vi.restoreAllMocks()
-  await resetChips()
+  await resetToFiveEmotions()
 })
 
-async function openScreen(tab: 'Exercises' | 'Activities' = 'Exercises'): Promise<void> {
-  renderManageChips(tab)
-  await screen.findByRole('region', { name: tab })
+async function openScreen(): Promise<void> {
+  renderManageChips()
+  await screen.findByRole('region', { name: 'Emotions' })
 }
 
-function exercises(): HTMLElement {
-  return screen.getByRole('region', { name: 'Exercises' })
-}
-
-function activities(): HTMLElement {
-  return screen.getByRole('region', { name: 'Activities' })
+function emotionsSection(): HTMLElement {
+  return screen.getByRole('region', { name: 'Emotions' })
 }
 
 /** The names of the active chips in a section, in order, read from their Rename actions. */
@@ -64,15 +60,16 @@ describe('ManageChipsScreen: what it shows', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
   })
 
-  it('shows the exercises first and the activities on their own tab, each with its defaults in order', async () => {
+  it('shows the emotions with the five of the test list, in order', async () => {
     await openScreen()
 
-    expect(active(exercises())).toEqual(['Full body', 'Leg day', 'Core day', 'Jogging', 'Sport'])
-    expect(screen.queryByRole('region', { name: 'Activities' })).not.toBeInTheDocument()
+    expect(active(emotionsSection())).toEqual(['Calm', 'Happy', 'Grateful', 'Hopeful', 'Content'])
+  })
 
-    await switchToTab('Activities')
+  it('shows the emotion list directly, with no tabs to switch between lists', async () => {
+    await openScreen()
 
-    expect(active(activities())).toEqual(['Reading', 'Gaming', 'Writing', 'Meditation'])
+    expect(screen.queryByRole('navigation', { name: 'Chip lists' })).not.toBeInTheDocument()
   })
 
   it('has no Archived heading while nothing is archived', async () => {
@@ -84,7 +81,7 @@ describe('ManageChipsScreen: what it shows', () => {
   it('shows nothing while the chips are loading', () => {
     renderManageChips()
 
-    expect(screen.queryByRole('region', { name: 'Exercises' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Emotions' })).not.toBeInTheDocument()
   })
 
   it('says so calmly when the chips cannot be read, and the rest of the screen stays', async () => {
@@ -104,42 +101,36 @@ describe('ManageChipsScreen: adding', () => {
   it('adds a chip at the end of its list, clears the field, keeps focus in it and announces it', async () => {
     await openScreen()
 
-    add(exercises(), 'exercise', 'Yoga')
+    add(emotionsSection(), 'emotion', 'Yoga')
 
-    expect(await within(exercises()).findByRole('button', { name: 'Rename Yoga' })).toBeVisible()
-    expect(active(exercises()).at(-1)).toBe('Yoga')
-    expect(within(exercises()).getByRole('textbox', { name: 'New exercise' })).toHaveValue('')
+    expect(
+      await within(emotionsSection()).findByRole('button', { name: 'Rename Yoga' }),
+    ).toBeVisible()
+    expect(active(emotionsSection()).at(-1)).toBe('Yoga')
+    expect(within(emotionsSection()).getByRole('textbox', { name: 'New emotion' })).toHaveValue('')
     await waitFor(() => {
-      expect(within(exercises()).getByRole('textbox', { name: 'New exercise' })).toHaveFocus()
+      expect(within(emotionsSection()).getByRole('textbox', { name: 'New emotion' })).toHaveFocus()
     })
     expect(announcement()).toBe('Added Yoga.')
-    expect(await db.chips.where('list').equals('exercise').count()).toBe(6)
-  })
-
-  it('adds to the activities without touching the exercises', async () => {
-    await openScreen('Activities')
-
-    add(activities(), 'activity', 'Knitting')
-
-    await within(activities()).findByRole('button', { name: 'Rename Knitting' })
-    await switchToTab('Exercises')
-    expect(active(exercises())).toHaveLength(5)
+    expect(await db.chips.where('list').equals('emotion').count()).toBe(6)
   })
 
   it.each([
     ['an empty name', '', 'Type a name for the chip.'],
     ['a name that is too long', 'x'.repeat(25), 'A name can be at most 24 characters.'],
-    ['a name that is already used', 'leg day', 'There is already a chip with that name.'],
+    ['a name that is already used', 'happy', 'There is already a chip with that name.'],
   ])(
     'refuses %s, explains it, keeps what was typed and adds nothing',
     async (_label, name, message) => {
       await openScreen()
 
-      add(exercises(), 'exercise', name)
+      add(emotionsSection(), 'emotion', name)
 
-      expect(await within(exercises()).findByRole('alert')).toHaveTextContent(message)
-      expect(within(exercises()).getByRole('textbox', { name: 'New exercise' })).toHaveValue(name)
-      expect(await db.chips.where('list').equals('exercise').count()).toBe(5)
+      expect(await within(emotionsSection()).findByRole('alert')).toHaveTextContent(message)
+      expect(within(emotionsSection()).getByRole('textbox', { name: 'New emotion' })).toHaveValue(
+        name,
+      )
+      expect(await db.chips.where('list').equals('emotion').count()).toBe(5)
     },
   )
 
@@ -147,7 +138,7 @@ describe('ManageChipsScreen: adding', () => {
     await db.chips.bulkAdd(
       Array.from({ length: 25 }, (_unused, index) => ({
         id: `extra-${String(index)}`,
-        list: 'exercise' as const,
+        list: 'emotion' as const,
         label: `Extra ${String(index)}`,
         position: 10 + index,
         hidden: index % 2 === 0,
@@ -156,13 +147,9 @@ describe('ManageChipsScreen: adding', () => {
 
     await openScreen()
 
-    expect(within(exercises()).getByRole('button', { name: 'Add' })).toBeDisabled()
-    expect(within(exercises()).getByRole('textbox', { name: 'New exercise' })).toBeDisabled()
-    expect(within(exercises()).getByText(/this list is full/i)).toBeInTheDocument()
-
-    await switchToTab('Activities')
-
-    expect(within(activities()).getByRole('button', { name: 'Add' })).toBeEnabled()
+    expect(within(emotionsSection()).getByRole('button', { name: 'Add' })).toBeDisabled()
+    expect(within(emotionsSection()).getByRole('textbox', { name: 'New emotion' })).toBeDisabled()
+    expect(within(emotionsSection()).getByText(/this list is full/i)).toBeInTheDocument()
   })
 })
 
@@ -170,87 +157,108 @@ describe('ManageChipsScreen: renaming', () => {
   it('renames a chip, announces it, and gives focus back to its Rename action', async () => {
     await openScreen()
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Rename Leg day' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Rename Happy' }))
 
-    const field = within(exercises()).getByRole('textbox', { name: 'Name of the exercise' })
+    const field = within(emotionsSection()).getByRole('textbox', { name: 'Name of the emotion' })
 
-    expect(field).toHaveValue('Leg day')
+    expect(field).toHaveValue('Happy')
     expect(field).toHaveFocus()
 
     fireEvent.change(field, { target: { value: '  Squat day ' } })
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Save' }))
 
     expect(
-      await within(exercises()).findByRole('button', { name: 'Rename Squat day' }),
+      await within(emotionsSection()).findByRole('button', { name: 'Rename Squat day' }),
     ).toHaveFocus()
-    expect(active(exercises())).toEqual(['Full body', 'Squat day', 'Core day', 'Jogging', 'Sport'])
+    expect(active(emotionsSection())).toEqual([
+      'Calm',
+      'Squat day',
+      'Grateful',
+      'Hopeful',
+      'Content',
+    ])
     expect(announcement()).toBe('Renamed to Squat day.')
-    expect(await db.chips.get('legDay')).toMatchObject({ label: 'Squat day', position: 1 })
+    expect(await db.chips.get('happy')).toMatchObject({ label: 'Squat day', position: 1 })
   })
 
   it('refuses a name already used, keeps what was typed and the old name, and lets the user cancel', async () => {
     await openScreen()
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Rename Leg day' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Rename Happy' }))
 
-    fireEvent.change(within(exercises()).getByRole('textbox', { name: 'Name of the exercise' }), {
-      target: { value: 'CORE DAY' },
-    })
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Save' }))
+    fireEvent.change(
+      within(emotionsSection()).getByRole('textbox', { name: 'Name of the emotion' }),
+      {
+        target: { value: 'GRATEFUL' },
+      },
+    )
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Save' }))
 
-    expect(await within(exercises()).findByRole('alert')).toHaveTextContent(
+    expect(await within(emotionsSection()).findByRole('alert')).toHaveTextContent(
       'There is already a chip with that name.',
     )
-    expect(within(exercises()).getByRole('textbox', { name: 'Name of the exercise' })).toHaveValue(
-      'CORE DAY',
-    )
+    expect(
+      within(emotionsSection()).getByRole('textbox', { name: 'Name of the emotion' }),
+    ).toHaveValue('GRATEFUL')
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Cancel' }))
 
-    expect(active(exercises())).toEqual(['Full body', 'Leg day', 'Core day', 'Jogging', 'Sport'])
-    expect((await db.chips.get('legDay'))?.label).toBe('Leg day')
-    expect(within(exercises()).getByRole('button', { name: 'Rename Leg day' })).toHaveFocus()
+    expect(active(emotionsSection())).toEqual(['Calm', 'Happy', 'Grateful', 'Hopeful', 'Content'])
+    expect((await db.chips.get('happy'))?.label).toBe('Happy')
+    expect(within(emotionsSection()).getByRole('button', { name: 'Rename Happy' })).toHaveFocus()
   })
 
   it('refuses an empty name and a name that is too long', async () => {
     await openScreen()
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Rename Sport' }))
-    const field = within(exercises()).getByRole('textbox', { name: 'Name of the exercise' })
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Rename Content' }))
+    const field = within(emotionsSection()).getByRole('textbox', { name: 'Name of the emotion' })
 
     fireEvent.change(field, { target: { value: '   ' } })
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Save' }))
-    expect(await within(exercises()).findByRole('alert')).toHaveTextContent(
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Save' }))
+    expect(await within(emotionsSection()).findByRole('alert')).toHaveTextContent(
       'Type a name for the chip.',
     )
 
     fireEvent.change(field, { target: { value: 'x'.repeat(25) } })
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Save' }))
     await waitFor(() => {
-      expect(within(exercises()).getByRole('alert')).toHaveTextContent(/at most 24 characters/i)
+      expect(within(emotionsSection()).getByRole('alert')).toHaveTextContent(
+        /at most 24 characters/i,
+      )
     })
   })
 
   it('closes without a change when Escape is pressed', async () => {
     await openScreen()
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Rename Sport' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Rename Content' }))
 
-    fireEvent.keyDown(within(exercises()).getByRole('textbox', { name: 'Name of the exercise' }), {
-      key: 'Escape',
-    })
+    fireEvent.keyDown(
+      within(emotionsSection()).getByRole('textbox', { name: 'Name of the emotion' }),
+      {
+        key: 'Escape',
+      },
+    )
 
-    expect(within(exercises()).getByRole('button', { name: 'Rename Sport' })).toBeInTheDocument()
+    expect(
+      within(emotionsSection()).getByRole('button', { name: 'Rename Content' }),
+    ).toBeInTheDocument()
     expect(announcement()).toBe('')
   })
 
   it('lets a chip be renamed to its own name or to the same name in another case', async () => {
     await openScreen()
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Rename Sport' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Rename Content' }))
 
-    fireEvent.change(within(exercises()).getByRole('textbox', { name: 'Name of the exercise' }), {
-      target: { value: 'SPORT' },
-    })
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Save' }))
+    fireEvent.change(
+      within(emotionsSection()).getByRole('textbox', { name: 'Name of the emotion' }),
+      {
+        target: { value: 'CONTENT' },
+      },
+    )
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Save' }))
 
-    expect(await within(exercises()).findByRole('button', { name: 'Rename SPORT' })).toBeVisible()
+    expect(
+      await within(emotionsSection()).findByRole('button', { name: 'Rename CONTENT' }),
+    ).toBeVisible()
   })
 })
 
@@ -258,45 +266,49 @@ describe('ManageChipsScreen: moving', () => {
   it('moves a chip down, announces it, and keeps focus on the same action', async () => {
     await openScreen()
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Move Full body down' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Move Calm down' }))
 
     await waitFor(() => {
-      expect(active(exercises())).toEqual(['Leg day', 'Full body', 'Core day', 'Jogging', 'Sport'])
+      expect(active(emotionsSection())).toEqual(['Happy', 'Calm', 'Grateful', 'Hopeful', 'Content'])
     })
-    expect(announcement()).toBe('Moved Full body down.')
-    expect(within(exercises()).getByRole('button', { name: 'Move Full body down' })).toHaveFocus()
-    expect((await db.chips.get('fullBody'))?.position).toBe(1)
+    expect(announcement()).toBe('Moved Calm down.')
+    expect(within(emotionsSection()).getByRole('button', { name: 'Move Calm down' })).toHaveFocus()
+    expect((await db.chips.get('calm'))?.position).toBe(1)
   })
 
   it('moves a chip up', async () => {
     await openScreen()
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Move Sport up' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Move Content up' }))
 
     await waitFor(() => {
-      expect(active(exercises())).toEqual(['Full body', 'Leg day', 'Core day', 'Sport', 'Jogging'])
+      expect(active(emotionsSection())).toEqual(['Calm', 'Happy', 'Grateful', 'Content', 'Hopeful'])
     })
-    expect(announcement()).toBe('Moved Sport up.')
+    expect(announcement()).toBe('Moved Content up.')
   })
 
   it('switches the up chevron off on the first chip and the down chevron off on the last', async () => {
     await openScreen()
 
-    expect(within(exercises()).getByRole('button', { name: 'Move Full body up' })).toBeDisabled()
-    expect(within(exercises()).getByRole('button', { name: 'Move Sport down' })).toBeDisabled()
-    expect(within(exercises()).getByRole('button', { name: 'Move Full body down' })).toBeEnabled()
+    expect(within(emotionsSection()).getByRole('button', { name: 'Move Calm up' })).toBeDisabled()
+    expect(
+      within(emotionsSection()).getByRole('button', { name: 'Move Content down' }),
+    ).toBeDisabled()
+    expect(within(emotionsSection()).getByRole('button', { name: 'Move Calm down' })).toBeEnabled()
   })
 
   it('moves focus to the other direction when the chip reaches an end', async () => {
     await openScreen()
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Move Leg day up' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Move Happy up' }))
 
     await waitFor(() => {
-      expect(active(exercises())[0]).toBe('Leg day')
+      expect(active(emotionsSection())[0]).toBe('Happy')
     })
     await waitFor(() => {
-      expect(within(exercises()).getByRole('button', { name: 'Move Leg day down' })).toHaveFocus()
+      expect(
+        within(emotionsSection()).getByRole('button', { name: 'Move Happy down' }),
+      ).toHaveFocus()
     })
   })
 })
@@ -305,84 +317,86 @@ describe('ManageChipsScreen: archiving and unarchiving', () => {
   it('archives a chip into an Archived group, announces it and moves focus to the section heading', async () => {
     await openScreen()
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Archive Sport' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Archive Content' }))
 
-    expect(await within(exercises()).findByRole('button', { name: 'Archived (1)' })).toBeVisible()
-    expect(active(exercises())).toEqual(['Full body', 'Leg day', 'Core day', 'Jogging'])
     expect(
-      within(exercises()).getByRole('heading', { level: 3, name: 'Archived (1)' }),
+      await within(emotionsSection()).findByRole('button', { name: 'Archived (1)' }),
     ).toBeVisible()
-    expect(within(exercises()).queryByRole('button', { name: 'Unarchive Sport' })).toBeNull()
-    expect(announcement()).toBe('Archived Sport.')
-    expect(await db.chips.get('sport')).toMatchObject({ hidden: true, label: 'Sport' })
+    expect(active(emotionsSection())).toEqual(['Calm', 'Happy', 'Grateful', 'Hopeful'])
+    expect(
+      within(emotionsSection()).getByRole('heading', { level: 3, name: 'Archived (1)' }),
+    ).toBeVisible()
+    expect(
+      within(emotionsSection()).queryByRole('button', { name: 'Unarchive Content' }),
+    ).toBeNull()
+    expect(announcement()).toBe('Archived Content.')
+    expect(await db.chips.get('content')).toMatchObject({ hidden: true, label: 'Content' })
     await waitFor(() => {
       expect(
-        within(exercises()).getByRole('heading', { level: 2, name: 'Exercises' }),
+        within(emotionsSection()).getByRole('heading', { level: 2, name: 'Emotions' }),
       ).toHaveFocus()
     })
   })
 
   it('unarchives a chip in its old place, and the Archived heading goes away', async () => {
-    await db.chips.update('legDay', { hidden: true })
+    await db.chips.update('happy', { hidden: true })
     await openScreen()
-    await openArchived(exercises())
+    await openArchived(emotionsSection())
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Unarchive Leg day' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Unarchive Happy' }))
 
     await waitFor(() => {
-      expect(active(exercises())).toEqual(['Full body', 'Leg day', 'Core day', 'Jogging', 'Sport'])
+      expect(active(emotionsSection())).toEqual(['Calm', 'Happy', 'Grateful', 'Hopeful', 'Content'])
     })
     expect(screen.queryByRole('heading', { name: 'Archived' })).not.toBeInTheDocument()
-    expect(announcement()).toBe('Unarchived Leg day.')
+    expect(announcement()).toBe('Unarchived Happy.')
     await waitFor(() => {
-      expect(within(exercises()).getByRole('button', { name: 'Rename Leg day' })).toHaveFocus()
+      expect(within(emotionsSection()).getByRole('button', { name: 'Rename Happy' })).toHaveFocus()
     })
   })
 
   it('lists several archived chips under one heading', async () => {
     await db.chips.bulkUpdate([
-      { key: 'sport', changes: { hidden: true } },
-      { key: 'jogging', changes: { hidden: true } },
+      { key: 'content', changes: { hidden: true } },
+      { key: 'hopeful', changes: { hidden: true } },
     ])
     await openScreen()
-    await openArchived(exercises())
+    await openArchived(emotionsSection())
 
-    expect(archivedNames(exercises())).toEqual(['Jogging', 'Sport'])
+    expect(archivedNames(emotionsSection())).toEqual(['Hopeful', 'Content'])
     expect(screen.getAllByRole('heading', { name: 'Archived' })).toHaveLength(1)
   })
 
   it('switches Archive off on the last active chip, and says why', async () => {
     await db.chips.bulkUpdate(
-      ['fullBody', 'legDay', 'coreDay', 'jogging'].map((key) => ({
+      ['calm', 'happy', 'grateful', 'hopeful'].map((key) => ({
         key,
         changes: { hidden: true },
       })),
     )
     await openScreen()
 
-    const archive = within(exercises()).getByRole('button', { name: 'Archive Sport' })
+    const archive = within(emotionsSection()).getByRole('button', { name: 'Archive Content' })
 
     expect(archive).toBeDisabled()
-    expect(archive).toHaveAccessibleDescription('At least one exercise must stay active.')
-
-    await switchToTab('Activities')
-
-    expect(within(activities()).getByRole('button', { name: 'Archive Reading' })).toBeEnabled()
+    expect(archive).toHaveAccessibleDescription('At least one emotion must stay active.')
   })
 
   it('refuses, with a calm message, when the last chip was the only one left by another change', async () => {
     await openScreen()
     await db.chips.bulkUpdate(
-      ['fullBody', 'legDay', 'coreDay', 'jogging'].map((key) => ({
+      ['calm', 'happy', 'grateful', 'hopeful'].map((key) => ({
         key,
         changes: { hidden: true },
       })),
     )
     await waitFor(() => {
-      expect(active(exercises())).toEqual(['Sport'])
+      expect(active(emotionsSection())).toEqual(['Content'])
     })
 
-    expect(within(exercises()).getByRole('button', { name: 'Archive Sport' })).toBeDisabled()
+    expect(
+      within(emotionsSection()).getByRole('button', { name: 'Archive Content' }),
+    ).toBeDisabled()
   })
 })
 
@@ -392,20 +406,22 @@ describe('ManageChipsScreen: when a change cannot be saved', () => {
     await openScreen()
     const put = vi.spyOn(db.chips, 'put').mockRejectedValue(new Error('disk full'))
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Archive Sport' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Archive Content' }))
 
-    expect(await within(exercises()).findByRole('alert')).toHaveTextContent(
+    expect(await within(emotionsSection()).findByRole('alert')).toHaveTextContent(
       'Your change could not be saved right now. Please try again.',
     )
-    expect(active(exercises())).toEqual(['Full body', 'Leg day', 'Core day', 'Jogging', 'Sport'])
-    expect((await db.chips.get('sport'))?.hidden).toBe(false)
-    expect(within(exercises()).getByRole('button', { name: 'Archive Sport' })).toBeEnabled()
+    expect(active(emotionsSection())).toEqual(['Calm', 'Happy', 'Grateful', 'Hopeful', 'Content'])
+    expect((await db.chips.get('content'))?.hidden).toBe(false)
+    expect(within(emotionsSection()).getByRole('button', { name: 'Archive Content' })).toBeEnabled()
 
     put.mockRestore()
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Archive Sport' }))
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Archive Content' }))
 
-    expect(await within(exercises()).findByRole('button', { name: 'Archived (1)' })).toBeVisible()
-    expect(within(exercises()).queryByRole('alert')).not.toBeInTheDocument()
+    expect(
+      await within(emotionsSection()).findByRole('button', { name: 'Archived (1)' }),
+    ).toBeVisible()
+    expect(within(emotionsSection()).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('keeps what was typed in the Add field when saving fails', async () => {
@@ -413,13 +429,15 @@ describe('ManageChipsScreen: when a change cannot be saved', () => {
     await openScreen()
     vi.spyOn(db.chips, 'add').mockRejectedValue(new Error('disk full'))
 
-    add(exercises(), 'exercise', 'Yoga')
+    add(emotionsSection(), 'emotion', 'Yoga')
 
-    expect(await within(exercises()).findByRole('alert')).toHaveTextContent(
+    expect(await within(emotionsSection()).findByRole('alert')).toHaveTextContent(
       'Your change could not be saved right now. Please try again.',
     )
-    expect(within(exercises()).getByRole('textbox', { name: 'New exercise' })).toHaveValue('Yoga')
-    expect(active(exercises())).toHaveLength(5)
+    expect(within(emotionsSection()).getByRole('textbox', { name: 'New emotion' })).toHaveValue(
+      'Yoga',
+    )
+    expect(active(emotionsSection())).toHaveLength(5)
   })
 })
 
@@ -438,12 +456,12 @@ function rowOf(section: HTMLElement, label: string): HTMLElement {
 describe('ManageChipsScreen: the active row', () => {
   it('puts Rename and Archive side by side, and the two chevrons stacked in a column of their own', async () => {
     await openScreen()
-    const row = rowOf(exercises(), 'Leg day')
+    const row = rowOf(emotionsSection(), 'Happy')
 
-    const rename = within(row).getByRole('button', { name: 'Rename Leg day' })
-    const archive = within(row).getByRole('button', { name: 'Archive Leg day' })
-    const up = within(row).getByRole('button', { name: 'Move Leg day up' })
-    const down = within(row).getByRole('button', { name: 'Move Leg day down' })
+    const rename = within(row).getByRole('button', { name: 'Rename Happy' })
+    const archive = within(row).getByRole('button', { name: 'Archive Happy' })
+    const up = within(row).getByRole('button', { name: 'Move Happy up' })
+    const down = within(row).getByRole('button', { name: 'Move Happy down' })
 
     expect(rename.parentElement).toBe(archive.parentElement)
     expect(up.parentElement).toBe(down.parentElement)
@@ -454,9 +472,9 @@ describe('ManageChipsScreen: the active row', () => {
 
   it('shows the chevrons as icons only, each named after what it does and the chip', async () => {
     await openScreen()
-    const row = rowOf(exercises(), 'Core day')
+    const row = rowOf(emotionsSection(), 'Grateful')
 
-    for (const name of ['Move Core day up', 'Move Core day down']) {
+    for (const name of ['Move Grateful up', 'Move Grateful down']) {
       const chevron = within(row).getByRole('button', { name })
 
       expect(chevron.querySelector('svg')).not.toBeNull()
@@ -467,9 +485,9 @@ describe('ManageChipsScreen: the active row', () => {
 
   it('names the first chip on a line of its own above its actions', async () => {
     await openScreen()
-    const row = rowOf(exercises(), 'Full body')
-    const name = within(row).getByText('Full body', { selector: 'p' })
-    const rename = within(row).getByRole('button', { name: 'Rename Full body' })
+    const row = rowOf(emotionsSection(), 'Calm')
+    const name = within(row).getByText('Calm', { selector: 'p' })
+    const rename = within(row).getByRole('button', { name: 'Rename Calm' })
 
     expect(name.compareDocumentPosition(rename) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(name).not.toContainElement(rename)
@@ -479,13 +497,13 @@ describe('ManageChipsScreen: the active row', () => {
 describe('ManageChipsScreen: the archived list', () => {
   it('shows each archived chip as a lean line with only its name and its Unarchive and Delete', async () => {
     await db.chips.bulkUpdate([
-      { key: 'sport', changes: { hidden: true } },
-      { key: 'jogging', changes: { hidden: true } },
+      { key: 'content', changes: { hidden: true } },
+      { key: 'hopeful', changes: { hidden: true } },
     ])
     await openScreen()
-    await openArchived(exercises())
+    await openArchived(emotionsSection())
 
-    const heading = within(exercises()).getByRole('heading', { level: 3, name: 'Archived' })
+    const heading = within(emotionsSection()).getByRole('heading', { level: 3, name: 'Archived' })
     const list = heading.parentElement?.querySelector('ul')
     const rows = list ? within(list).getAllByRole('listitem') : []
 
@@ -498,34 +516,25 @@ describe('ManageChipsScreen: the archived list', () => {
       expect(buttons[1]).toHaveAccessibleName(/^Delete /)
       expect(within(row).queryByRole('button', { name: /^(Rename|Archive|Move) / })).toBeNull()
     }
-    expect(rows[0]).toHaveTextContent(/^JoggingUnarchive JoggingDelete$/)
+    expect(rows[0]).toHaveTextContent(/^HopefulUnarchive HopefulDelete$/)
   })
 
   it('keeps a long name whole, next to its Unarchive action', async () => {
     const long = 'Abcdefghijklmnopqrstuvwx'
 
     await openScreen()
-    add(exercises(), 'exercise', long)
-    fireEvent.click(await within(exercises()).findByRole('button', { name: `Archive ${long}` }))
-    await openArchived(exercises())
+    add(emotionsSection(), 'emotion', long)
+    fireEvent.click(
+      await within(emotionsSection()).findByRole('button', { name: `Archive ${long}` }),
+    )
+    await openArchived(emotionsSection())
 
-    const button = await within(exercises()).findByRole('button', { name: `Unarchive ${long}` })
+    const button = await within(emotionsSection()).findByRole('button', {
+      name: `Unarchive ${long}`,
+    })
 
     expect(button.closest('li')).toHaveTextContent(`${long}Unarchive ${long}`)
-    expect(archivedNames(exercises())).toEqual([long])
-  })
-
-  it('also keeps the archived chips of one list apart from the other', async () => {
-    await db.chips.update('gaming', { hidden: true })
-    await openScreen('Activities')
-    await openArchived(activities())
-
-    expect(archivedNames(activities())).toEqual(['Gaming'])
-
-    await switchToTab('Exercises')
-
-    expect(archivedNames(exercises())).toEqual([])
-    expect(within(exercises()).queryByRole('button', { name: /^Archived/ })).toBeNull()
+    expect(archivedNames(emotionsSection())).toEqual([long])
   })
 })
 
@@ -535,31 +544,35 @@ describe('ManageChipsScreen: the words', () => {
   it('says archive and unarchive in the buttons, the heading and the announcements, never hide', async () => {
     await openScreen()
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Archive Sport' }))
-    await openArchived(exercises())
-    await within(exercises()).findByRole('button', { name: 'Unarchive Sport' })
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Archive Content' }))
+    await openArchived(emotionsSection())
+    await within(emotionsSection()).findByRole('button', { name: 'Unarchive Content' })
 
-    expect(announcement()).toBe('Archived Sport.')
-    expect(within(exercises()).getByRole('heading', { level: 3, name: 'Archived' })).toBeVisible()
+    expect(announcement()).toBe('Archived Content.')
+    expect(
+      within(emotionsSection()).getByRole('heading', { level: 3, name: 'Archived' }),
+    ).toBeVisible()
     expect(document.body.textContent).not.toMatch(OLD_WORDS)
 
-    fireEvent.click(within(exercises()).getByRole('button', { name: 'Unarchive Sport' }))
-    await within(exercises()).findByRole('button', { name: 'Rename Sport' })
+    fireEvent.click(within(emotionsSection()).getByRole('button', { name: 'Unarchive Content' }))
+    await within(emotionsSection()).findByRole('button', { name: 'Rename Content' })
 
-    expect(announcement()).toBe('Unarchived Sport.')
+    expect(announcement()).toBe('Unarchived Content.')
     expect(document.body.textContent).not.toMatch(OLD_WORDS)
   })
 
   it('explains the last active chip in words of its own, with no mention of hiding', async () => {
     await db.chips.bulkUpdate(
-      ['fullBody', 'legDay', 'coreDay', 'jogging'].map((key) => ({
+      ['calm', 'happy', 'grateful', 'hopeful'].map((key) => ({
         key,
         changes: { hidden: true },
       })),
     )
     await openScreen()
 
-    expect(within(exercises()).getByText('At least one exercise must stay active.')).toBeVisible()
+    expect(
+      within(emotionsSection()).getByText('At least one emotion must stay active.'),
+    ).toBeVisible()
     expect(document.body.textContent).not.toMatch(OLD_WORDS)
   })
 
@@ -567,7 +580,7 @@ describe('ManageChipsScreen: the words', () => {
     await db.chips.bulkAdd(
       Array.from({ length: 25 }, (_unused, index) => ({
         id: `extra-${String(index)}`,
-        list: 'exercise' as const,
+        list: 'emotion' as const,
         label: `Extra ${String(index)}`,
         position: 10 + index,
         hidden: false,
@@ -575,8 +588,8 @@ describe('ManageChipsScreen: the words', () => {
     )
     await openScreen()
 
-    expect(within(exercises()).getByText(/archived ones included/i)).toBeVisible()
-    expect(screen.getByText(/archiving a chip only stops it being offered/i)).toBeVisible()
+    expect(within(emotionsSection()).getByText(/archived ones included/i)).toBeVisible()
+    expect(screen.getByText(/archiving an emotion only stops it being offered/i)).toBeVisible()
     expect(document.body.textContent).not.toMatch(OLD_WORDS)
   })
 })

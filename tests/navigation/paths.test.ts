@@ -11,11 +11,8 @@ describe('paths', () => {
     expect(paths.settle).toBe('/settle')
   })
 
-  it('puts Routine at its own address, with the sleep, movement and downtime logs below it', () => {
-    expect(paths.routine).toBe('/routine')
-    expect(paths.sleep).toBe(`${paths.routine}/sleep`)
-    expect(paths.movement).toBe(`${paths.routine}/movement`)
-    expect(paths.downtime).toBe(`${paths.routine}/downtime`)
+  it('puts the Manage chips screen below Settings', () => {
+    expect(paths.manageChips).toBe(`${paths.settings}/chips`)
   })
 })
 

@@ -13,25 +13,19 @@ const MOVED = new Date(2026, 5, 10, 18, 30).getTime()
 
 beforeEach(async () => {
   await resetChips()
-  await db.movementEntries.clear()
-  await db.downtimeEntries.clear()
   await db.moodEntries.clear()
   await db.thoughtRecords.clear()
 })
 
 afterEach(async () => {
   await resetChips()
-  await db.movementEntries.clear()
-  await db.downtimeEntries.clear()
   await db.moodEntries.clear()
   await db.thoughtRecords.clear()
 })
 
 describe('where entries use chips', () => {
-  it('knows the movement, downtime, mood and thought entries, and the list each one belongs to', () => {
+  it('knows the mood entries and thought records, which both use emotion chips', () => {
     expect(chipUses.map(({ list, table }) => [list, table])).toEqual([
-      ['exercise', 'movementEntries'],
-      ['activity', 'downtimeEntries'],
       ['emotion', 'moodEntries'],
       ['emotion', 'thoughtRecords'],
     ])
@@ -40,156 +34,83 @@ describe('where entries use chips', () => {
 
 describe('chipsInUse', () => {
   it('is empty when no entry exists', async () => {
-    expect([...(await chipsInUse('exercise'))]).toEqual([])
-    expect([...(await chipsInUse('activity'))]).toEqual([])
-  })
-
-  it('finds every exercise of every movement entry, however many an entry names', async () => {
-    await db.movementEntries.add({ movedAt: MOVED, exercises: ['legDay', 'coreDay'] })
-    await db.movementEntries.add({ movedAt: MOVED, exercises: ['sport'] })
-
-    expect([...(await chipsInUse('exercise'))].sort()).toEqual(['coreDay', 'legDay', 'sport'])
-  })
-
-  it('finds the activity of a downtime entry', async () => {
-    await db.downtimeEntries.add({ doneAt: MOVED, activity: 'gaming', minutes: 30 })
-
-    expect([...(await chipsInUse('activity'))]).toEqual(['gaming'])
-  })
-
-  it('keeps the two lists apart', async () => {
-    await db.movementEntries.add({ movedAt: MOVED, exercises: ['legDay'] })
-    await db.downtimeEntries.add({ doneAt: MOVED, activity: 'gaming', minutes: 30 })
-
-    expect([...(await chipsInUse('exercise'))]).toEqual(['legDay'])
-    expect([...(await chipsInUse('activity'))]).toEqual(['gaming'])
-  })
-
-  it('counts a damaged row that still names the chip, so a recoverable entry is never orphaned', async () => {
-    await db.table('movementEntries').add({ movedAt: 'not a time', exercises: ['jogging'] })
-    await db.table('downtimeEntries').add({ activity: 'writing', minutes: 'many' })
-
-    expect([...(await chipsInUse('exercise'))]).toEqual(['jogging'])
-    expect([...(await chipsInUse('activity'))]).toEqual(['writing'])
-  })
-
-  it('ignores anything in a row that is not text', async () => {
-    await db.table('movementEntries').add({ movedAt: MOVED, exercises: [3, null, 'sport'] })
-    await db.table('downtimeEntries').add({ doneAt: MOVED, activity: 7, minutes: 5 })
-
-    expect([...(await chipsInUse('exercise'))]).toEqual(['sport'])
-    expect([...(await chipsInUse('activity'))]).toEqual([])
+    expect([...(await chipsInUse())]).toEqual([])
   })
 })
 
 describe('deleteChip', () => {
   it('deletes an archived chip that no entry uses, and only that chip', async () => {
-    await setChipArchived('jogging', true)
+    await setChipArchived('hopeful', true)
 
-    await deleteChip('jogging')
+    await deleteChip('hopeful')
 
-    expect(await db.chips.get('jogging')).toBeUndefined()
-    expect((await listChips('exercise')).map((chip) => chip.id)).toEqual([
-      'fullBody',
-      'legDay',
-      'coreDay',
-      'sport',
-    ])
+    expect(await db.chips.get('hopeful')).toBeUndefined()
+    expect((await listChips('emotion')).map((chip) => chip.id)).not.toContain('hopeful')
     expect(await db.chips.count()).toBe(defaultChips().length - 1)
   })
 
   it('frees the name, so the same name can be added again', async () => {
-    const yoga = await addChip('exercise', 'Yoga')
+    const yoga = await addChip('emotion', 'Wistful')
     await setChipArchived(yoga.id, true)
 
-    await expect(addChip('exercise', 'yoga')).rejects.toThrow(InvalidChipError)
+    await expect(addChip('emotion', 'wistful')).rejects.toThrow(InvalidChipError)
 
     await deleteChip(yoga.id)
 
-    expect((await addChip('exercise', 'Yoga')).label).toBe('Yoga')
+    expect((await addChip('emotion', 'Wistful')).label).toBe('Wistful')
   })
 
   it('frees a place in the 30-chip limit', async () => {
     await db.chips.bulkAdd(
-      Array.from({ length: MAX_CHIPS_PER_LIST - 5 }, (_unused, index) => ({
+      Array.from({ length: MAX_CHIPS_PER_LIST - defaultChips().length }, (_unused, index) => ({
         id: `extra-${String(index)}`,
-        list: 'exercise' as const,
+        list: 'emotion' as const,
         label: `Extra ${String(index)}`,
-        position: 10 + index,
+        position: 20 + index,
         hidden: index === 0,
       })),
     )
 
-    await expect(addChip('exercise', 'One too many')).rejects.toThrow(InvalidChipError)
+    await expect(addChip('emotion', 'One too many')).rejects.toThrow(InvalidChipError)
 
     await deleteChip('extra-0')
 
-    expect((await addChip('exercise', 'One too many')).label).toBe('One too many')
+    expect((await addChip('emotion', 'One too many')).label).toBe('One too many')
   })
 
   it('refuses an active chip, in plain words, and keeps it', async () => {
-    await expect(deleteChip('jogging')).rejects.toThrow(
+    await expect(deleteChip('hopeful')).rejects.toThrow(
       new InvalidChipError('chip', 'Archive the chip before deleting it.'),
     )
-    expect(await db.chips.get('jogging')).toBeDefined()
-  })
-
-  it.each([
-    ['a movement entry', () => db.movementEntries.add({ movedAt: MOVED, exercises: ['jogging'] })],
-    [
-      'a damaged movement entry',
-      () => db.table('movementEntries').add({ movedAt: 'x', exercises: ['jogging'] }),
-    ],
-  ])('refuses a chip that %s uses, in plain words, and keeps it', async (_label, useIt) => {
-    await setChipArchived('jogging', true)
-    await useIt()
-
-    await expect(deleteChip('jogging')).rejects.toThrow(
-      new InvalidChipError('chip', 'An entry uses this chip, so it cannot be deleted.'),
-    )
-    expect(await db.chips.get('jogging')).toBeDefined()
-  })
-
-  it('refuses an activity that a downtime entry uses', async () => {
-    await setChipArchived('gaming', true)
-    await db.downtimeEntries.add({ doneAt: MOVED, activity: 'gaming', minutes: 30 })
-
-    await expect(deleteChip('gaming')).rejects.toThrow(InvalidChipError)
-    expect(await db.chips.get('gaming')).toBeDefined()
-  })
-
-  it('does not mistake an exercise for an activity: another list never blocks a delete', async () => {
-    await setChipArchived('sport', true)
-    await db.downtimeEntries.add({ doneAt: MOVED, activity: 'sport', minutes: 30 })
-
-    await deleteChip('sport')
-
-    expect(await db.chips.get('sport')).toBeUndefined()
-  })
-
-  it('allows the delete again once the entry that used the chip is gone', async () => {
-    await setChipArchived('jogging', true)
-    const id = await db.movementEntries.add({ movedAt: MOVED, exercises: ['jogging'] })
-
-    await expect(deleteChip('jogging')).rejects.toThrow(InvalidChipError)
-
-    await db.movementEntries.delete(id)
-    await deleteChip('jogging')
-
-    expect(await db.chips.get('jogging')).toBeUndefined()
+    expect(await db.chips.get('hopeful')).toBeDefined()
   })
 
   it('reports a chip that has already gone', async () => {
     await expect(deleteChip('nothing-here')).rejects.toThrow(ChipNotFoundError)
   })
 
+  it('allows the delete again once the entry that used the chip is gone', async () => {
+    await setChipArchived('hopeful', true)
+    const id = await db.moodEntries.add({
+      emotions: [{ emotion: 'hopeful', intensity: 5 }],
+      createdAt: MOVED,
+    })
+
+    await expect(deleteChip('hopeful')).rejects.toThrow(InvalidChipError)
+
+    await db.moodEntries.delete(id)
+    await deleteChip('hopeful')
+
+    expect(await db.chips.get('hopeful')).toBeUndefined()
+  })
+
   it('leaves the entries that other chips belong to untouched', async () => {
-    await setChipArchived('jogging', true)
-    await db.movementEntries.add({ movedAt: MOVED, exercises: ['legDay'] })
+    await setChipArchived('hopeful', true)
+    await db.moodEntries.add({ emotions: [{ emotion: 'happy', intensity: 5 }], createdAt: MOVED })
 
-    await deleteChip('jogging')
+    await deleteChip('hopeful')
 
-    expect(await db.movementEntries.count()).toBe(1)
+    expect(await db.moodEntries.count()).toBe(1)
   })
 })
 
@@ -209,7 +130,7 @@ describe('emotions in use', () => {
       createdAt: MOVED,
     })
 
-    expect([...(await chipsInUse('emotion'))].sort()).toEqual(['calm', 'sad'])
+    expect([...(await chipsInUse())].sort()).toEqual(['calm', 'sad'])
   })
 
   it('finds the emotions of thought records, and the ones re-rated in their challenge', async () => {
@@ -219,30 +140,21 @@ describe('emotions in use', () => {
       challenge: { balanced: 'ok', belief: 3, emotions: [{ emotion: 'lonely', intensity: 2 }] },
     })
 
-    expect([...(await chipsInUse('emotion'))].sort()).toEqual(['anxious', 'lonely'])
+    expect([...(await chipsInUse())].sort()).toEqual(['anxious', 'lonely'])
   })
 
   it('counts a damaged mood entry or thought record that still names the emotion', async () => {
     await db.table('moodEntries').add({ createdAt: 'x', emotions: [{ emotion: 'tired' }] })
     await db.table('thoughtRecords').add({ emotions: [{ emotion: 'angry', intensity: 'high' }] })
 
-    expect([...(await chipsInUse('emotion'))].sort()).toEqual(['angry', 'tired'])
+    expect([...(await chipsInUse())].sort()).toEqual(['angry', 'tired'])
   })
 
   it('ignores a rating that has no emotion name, and anything that is not a list', async () => {
     await db.table('moodEntries').add({ emotions: [{ intensity: 3 }, 7, null] })
     await db.table('thoughtRecords').add({ emotions: 'calm', challenge: { emotions: 5 } })
 
-    expect([...(await chipsInUse('emotion'))]).toEqual([])
-  })
-
-  it('does not mix emotions with exercises or activities', async () => {
-    await db.moodEntries.add({ emotions: [{ emotion: 'calm', intensity: 5 }], createdAt: MOVED })
-    await db.movementEntries.add({ movedAt: MOVED, exercises: ['sport'] })
-
-    expect([...(await chipsInUse('emotion'))]).toEqual(['calm'])
-    expect([...(await chipsInUse('exercise'))]).toEqual(['sport'])
-    expect([...(await chipsInUse('activity'))]).toEqual([])
+    expect([...(await chipsInUse())]).toEqual([])
   })
 
   it('deletes an archived emotion that nothing uses', async () => {
@@ -291,9 +203,9 @@ describe('emotions in use', () => {
     await expect(deleteChip('lonely')).rejects.toThrow(InvalidChipError)
   })
 
-  it('does not let a mood entry that names an exercise stop an emotion from being deleted', async () => {
+  it('does not let a mood entry that names another emotion stop an emotion from being deleted', async () => {
     await setChipArchived('lonely', true)
-    await db.table('moodEntries').add({ emotions: [{ emotion: 'sport', intensity: 5 }] })
+    await db.table('moodEntries').add({ emotions: [{ emotion: 'sad', intensity: 5 }] })
 
     await deleteChip('lonely')
 

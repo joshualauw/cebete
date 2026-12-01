@@ -33,7 +33,7 @@ async function assertEmotionsChoosable(
 ): Promise<void> {
   const chosen = ratings.map(({ emotion }) => emotion)
 
-  if (!(await areChoosable('emotion', chosen, alreadyUsed))) {
+  if (!(await areChoosable(chosen, alreadyUsed))) {
     throw new InvalidThoughtRecordError('emotions', 'Choose emotions from the list.')
   }
 }

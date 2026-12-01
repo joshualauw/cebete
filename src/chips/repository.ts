@@ -14,12 +14,11 @@ export async function listChips(list: ChipList): Promise<Chip[]> {
 }
 
 /**
- * Tells whether every chosen id may be saved on an entry: it must be a chip of this list, and it
+ * Tells whether every chosen id may be saved on an entry: it must be a chip, and it
  * must not be archived unless the entry already uses it. Call it inside the transaction that saves
  * the entry, so the answer cannot change in between.
  */
 export async function areChoosable(
-  list: ChipList,
   chosen: readonly ChipId[],
   alreadyUsed: readonly ChipId[],
 ): Promise<boolean> {
@@ -28,6 +27,6 @@ export async function areChoosable(
   return chosen.every((id, index) => {
     const chip = rows[index]
 
-    return isChip(chip) && chip.list === list && (!chip.hidden || alreadyUsed.includes(id))
+    return isChip(chip) && (!chip.hidden || alreadyUsed.includes(id))
   })
 }

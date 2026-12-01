@@ -6,12 +6,10 @@ import { useLocation, useNavigate } from 'react-router'
 import MoodForm from '@/mood/MoodForm'
 import MoodList from '@/mood/MoodList'
 import { wantsOpenForm } from '@/navigation/openForm'
-import { useEntryFocusRequest } from '@/navigation/useEntryFocusRequest'
 
 export default function MoodScreen(): ReactElement {
   const location = useLocation()
   const navigate = useNavigate()
-  const focusEntryId = useEntryFocusRequest()
   // Read once, when the screen appears: a quick action on Home asks for the form to be open.
   const [requested] = useState(() => wantsOpenForm(location.state))
   const [adding, setAdding] = useState(requested)
@@ -62,7 +60,7 @@ export default function MoodScreen(): ReactElement {
             Add entry
           </Button>
         )}
-        <MoodList locked={adding} onEditingChange={setEditing} focusEntryId={focusEntryId} />
+        <MoodList locked={adding} onEditingChange={setEditing} />
       </Stack>
     </Container>
   )

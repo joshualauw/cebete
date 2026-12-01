@@ -1,4 +1,5 @@
 import { SCHEMA_VERSION } from '@/db/db'
+import { removedTables } from '@/db/removedRoutine'
 
 import { withMissingChips } from './chips'
 import { InvalidBackupError } from './errors'
@@ -60,7 +61,14 @@ export function parseBackup(text: string): ParsedBackup {
   if (typeof exportedAt !== 'string' || Number.isNaN(Date.parse(exportedAt)) || !isRecord(tables)) {
     throw new InvalidBackupError('damaged')
   }
-  if (Object.keys(tables).some((name) => !(name in backupTables))) {
+  // A backup made before the Routine feature was removed still lists its tables, with or without
+  // rows. They are ignored, since there is nothing left to restore them into.
+  if (
+    Object.keys(tables).some(
+      (name) =>
+        !(name in backupTables) && !(version < SCHEMA_VERSION && removedTables.includes(name)),
+    )
+  ) {
     throw new InvalidBackupError('damaged')
   }
 

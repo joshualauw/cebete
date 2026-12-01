@@ -126,7 +126,7 @@ export async function deleteChip(id: ChipId): Promise<void> {
       throw new InvalidChipError('chip', 'Archive the chip before deleting it.')
     }
 
-    if ((await chipsInUse(chip.list)).has(id)) {
+    if ((await chipsInUse()).has(id)) {
       throw new InvalidChipError('chip', 'An entry uses this chip, so it cannot be deleted.')
     }
 

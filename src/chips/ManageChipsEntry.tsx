@@ -24,8 +24,7 @@ export default function ManageChipsEntry(): ReactElement {
           Chips
         </Heading>
         <Text color="fg.muted">
-          Add, rename, reorder or archive the exercises, activities and emotions you choose from in
-          Movement, Downtime, Mood and Thoughts.
+          Add, rename, reorder or archive the emotions you choose from in Mood and Thoughts.
         </Text>
         <Button asChild variant="outline" size="lg" minH="12" alignSelf="flex-start">
           <Link to={paths.manageChips}>

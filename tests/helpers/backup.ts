@@ -26,18 +26,12 @@ export function currentTables(
   moodEntries: unknown,
   thoughtRecords: readonly unknown[] = [],
   copingItems: readonly unknown[] = [],
-  sleepEntries: readonly unknown[] = [],
-  movementEntries: readonly unknown[] = [],
-  downtimeEntries: readonly unknown[] = [],
   chips: readonly unknown[] = defaultChips(),
 ): Record<string, unknown> {
   return {
     moodEntries,
     thoughtRecords,
     copingItems,
-    sleepEntries,
-    movementEntries,
-    downtimeEntries,
     chips,
   }
 }

@@ -1,4 +1,3 @@
-import { parseMoodSource } from './source'
 import {
   type EmotionRating,
   INTENSITY_MAX,
@@ -105,14 +104,10 @@ export function validateNewMoodEntry(input: unknown): NewMoodEntry {
     )
   }
 
-  // A source that is not well formed is ignored, so it never fails or hides the entry.
-  const source = parseMoodSource('source' in input ? input.source : undefined)
-
   // An empty note is no note: it is left out instead of being saved as an empty string.
   return {
     emotions: ratings,
     ...(trimmedNote ? { note: trimmedNote } : {}),
-    ...(source ? { source } : {}),
   }
 }
 
